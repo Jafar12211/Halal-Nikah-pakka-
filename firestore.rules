@@ -286,6 +286,28 @@ function validUserDocument(item, uid) {
       allow delete: if admin() || owner(uid);
     }
 
+    // Minimal approved-profile preview. No candidate name, exact age, photo,
+    // contact, family, education, or employment information is exposed.
+    match /profilePreviews/{uid} {
+      allow read: if signedIn() && resource.data.approvalStatus == 'approved';
+      allow create, update: if admin()
+        && request.resource.data.keys().hasAll([
+          'gender', 'ageBand', 'district', 'approvalStatus', 'isVerified', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'gender', 'ageBand', 'district', 'approvalStatus', 'isVerified', 'updatedAt'
+        ])
+        && request.resource.data.gender in ['bride', 'groom']
+        && request.resource.data.ageBand is string
+        && request.resource.data.ageBand.size() <= 16
+        && request.resource.data.district is string
+        && request.resource.data.district.size() <= 80
+        && request.resource.data.approvalStatus == 'approved'
+        && request.resource.data.isVerified == true
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if admin() || owner(uid);
+    }
+
     // Member-owned saved-profile bookmarks. Only approved public profiles may be saved.
     function approvedPublicProfile(profileId) {
       let profilePath = /databases/$(database)/documents/publicProfiles/$(profileId);
