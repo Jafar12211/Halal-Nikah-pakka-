@@ -630,6 +630,13 @@ export async function saveProfileBookmark(uid: string, profileId: string): Promi
   const existing = await getDoc(bookmarkRef);
   if (existing.exists()) return;
 
+  // Existing legacy entries are never deleted or truncated. A member with
+  // five or more active saved profiles must remove one before adding another.
+  const currentSavedIds = await fetchSavedProfileIds(uid);
+  if (currentSavedIds.length >= 5) {
+    throw new Error('Your shortlist is full. Remove one saved profile before adding another.');
+  }
+
   await setDoc(bookmarkRef, {
     profileId,
     createdAt: serverTimestamp(),
