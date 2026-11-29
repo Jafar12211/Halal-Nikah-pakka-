@@ -736,6 +736,38 @@ test("An approved member can send a private interest request to another approved
   }));
 });
 
+test("A verified free member can send interest without an active paid membership", async () => {
+  await seedApprovedProfiles();
+  const db = testEnv.authenticatedContext("sender1", { email_verified: true }).firestore();
+
+  await assertSucceeds(setDoc(doc(db, "interestRequests/free-request"), {
+    senderUserId: "sender1",
+    receiverUserId: "receiver1",
+    status: "pending",
+    message: "",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("A member's left-swipe decision is private and only records a pass", async () => {
+  await seedApprovedProfiles();
+  const ownerDb = testEnv.authenticatedContext("sender1").firestore();
+  const otherDb = testEnv.authenticatedContext("receiver1").firestore();
+
+  await assertSucceeds(setDoc(doc(ownerDb, "users/sender1/swipeDecisions/receiver1"), {
+    profileId: "receiver1",
+    decision: "pass",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(getDoc(doc(otherDb, "users/sender1/swipeDecisions/receiver1")));
+  await assertFails(setDoc(doc(ownerDb, "users/sender1/swipeDecisions/receiver1"), {
+    profileId: "receiver1",
+    decision: "interest",
+    updatedAt: serverTimestamp()
+  }));
+});
+
 test("A member cannot send an interest request before their profile is approved", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "publicProfiles/receiver1"), {
