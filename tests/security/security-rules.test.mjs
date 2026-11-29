@@ -768,6 +768,20 @@ test("A member's left-swipe decision is private and only records a pass", async 
   }));
 });
 
+test("An unverified email cannot send a free-member interest request", async () => {
+  await seedApprovedProfiles();
+  const db = testEnv.authenticatedContext("sender1").firestore();
+
+  await assertFails(setDoc(doc(db, "interestRequests/unverified-request"), {
+    senderUserId: "sender1",
+    receiverUserId: "receiver1",
+    status: "pending",
+    message: "",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+});
+
 test("A member cannot send an interest request before their profile is approved", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "publicProfiles/receiver1"), {
