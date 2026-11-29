@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - staging/nikah-pakka-firebase*
+      - test/production-swipe-shortlist-20261129
   pull_request:
     branches:
       - staging/nikah-pakka-firebase*
+      - test/production-swipe-shortlist-20261129
     types:
       - opened
       - synchronize

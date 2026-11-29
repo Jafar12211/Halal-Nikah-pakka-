@@ -345,7 +345,7 @@ function validUserDocument(item, uid) {
         && (resource.data.senderUserId == request.auth.uid
           || resource.data.receiverUserId == request.auth.uid);
       allow create: if signedIn()
-        && activePaidMember()
+        && request.auth.token.email_verified == true
         && request.resource.data.keys().hasAll([
           'senderUserId', 'receiverUserId', 'status', 'message', 'createdAt', 'updatedAt'
         ])
@@ -372,6 +372,20 @@ function validUserDocument(item, uid) {
       allow delete: if signedIn()
         && (resource.data.senderUserId == request.auth.uid
           || resource.data.receiverUserId == request.auth.uid);
+    }
+
+    // Private left-swipe decisions. They are visible only to the member who made them.
+    match /users/{uid}/swipeDecisions/{profileId} {
+      allow get, list: if owner(uid);
+      allow create, update: if owner(uid)
+        && validUid(profileId)
+        && request.resource.data.keys().hasAll(['profileId', 'decision', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['profileId', 'decision', 'updatedAt'])
+        && request.resource.data.profileId == profileId
+        && request.resource.data.decision == 'pass'
+        && request.resource.data.updatedAt == request.time
+        && approvedPublicProfile(profileId);
+      allow delete: if owner(uid);
     }
 
     // Immutable administrator audit trail.

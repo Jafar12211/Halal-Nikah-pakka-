@@ -538,21 +538,8 @@ export async function createInterestRequest(
     throw new Error('Your introduction message must be 500 characters or fewer.');
   }
 
-  const [senderProfile, receiverProfile] = await Promise.all([
-    getDoc(doc(db, 'publicProfiles', sender.uid)),
-    getDoc(doc(db, 'publicProfiles', receiverUserId)),
-  ]);
-  const isApproved = (snapshot: typeof senderProfile) =>
-    snapshot.exists()
-    && snapshot.data().approvalStatus === 'approved'
-    && snapshot.data().isVerified === true;
-  if (!isApproved(senderProfile)) {
-    throw new Error('Your profile must be approved and verified before sending an interest request.');
-  }
-  if (!isApproved(receiverProfile)) {
-    throw new Error('This candidate is no longer available for interest requests.');
-  }
-
+  // Profile eligibility is checked atomically by Firestore Security Rules.
+  // This avoids client reads of private full-biodata documents for free members.
   const existingRequests = await getDocs(query(
     collection(db, 'interestRequests'),
     where('senderUserId', '==', sender.uid),
@@ -643,9 +630,36 @@ export async function saveProfileBookmark(uid: string, profileId: string): Promi
   const existing = await getDoc(bookmarkRef);
   if (existing.exists()) return;
 
+  // Existing legacy entries are never deleted or truncated. A member with
+  // five or more active saved profiles must remove one before adding another.
+  const currentSavedIds = await fetchSavedProfileIds(uid);
+  if (currentSavedIds.length >= 5) {
+    throw new Error('Your shortlist is full. Remove one saved profile before adding another.');
+  }
+
   await setDoc(bookmarkRef, {
     profileId,
     createdAt: serverTimestamp(),
+  });
+}
+
+export async function fetchSkippedProfileIds(uid: string): Promise<string[]> {
+  await requireOwnAccount(uid);
+  const snapshot = await getDocs(collection(db, 'users', uid, 'swipeDecisions'));
+  return snapshot.docs
+    .filter((entry) => entry.data().decision === 'pass')
+    .map((entry) => entry.id);
+}
+
+export async function recordProfileSwipeDecision(uid: string, profileId: string, decision: 'pass'): Promise<void> {
+  await requireOwnAccount(uid);
+  if (!profileId || profileId === uid || profileId.length > 128) {
+    throw new Error('Choose a valid profile.');
+  }
+  await setDoc(doc(db, 'users', uid, 'swipeDecisions', profileId), {
+    profileId,
+    decision,
+    updatedAt: serverTimestamp(),
   });
 }
 

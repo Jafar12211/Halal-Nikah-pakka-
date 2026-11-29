@@ -49,6 +49,8 @@ import {
   fetchInterestRequests,
   respondToInterestRequest,
   cancelInterestRequest,
+  fetchSkippedProfileIds,
+  recordProfileSwipeDecision,
 } from './services/firestoreService';
 
 import {
@@ -373,12 +375,15 @@ export default function App() {
         setProfilePreviews([]);
       } else {
         setProfiles([]);
-        const previewsQuery = query(
-          collection(db, 'profilePreviews'),
-          where('approvalStatus', '==', 'approved')
-        );
-        const snapshot = await getDocs(previewsQuery);
-        setProfilePreviews(snapshot.docs.map((entry) => {
+        const [snapshot, skippedIds] = await Promise.all([
+          getDocs(query(
+            collection(db, 'profilePreviews'),
+            where('approvalStatus', '==', 'approved')
+          )),
+          fetchSkippedProfileIds(currentUser.id),
+        ]);
+        const skipped = new Set(skippedIds);
+        setProfilePreviews(snapshot.docs.filter((entry) => !skipped.has(entry.id)).map((entry) => {
           const data = entry.data();
           return {
             id: entry.id,
@@ -558,6 +563,10 @@ export default function App() {
     }
 
     const alreadySaved = userInterests.has(profileId);
+    if (!alreadySaved && userInterests.size >= 5) {
+      showToast('Your shortlist is full. Remove one saved profile before adding another.');
+      return;
+    }
     try {
       if (alreadySaved) {
         await removeProfileBookmark(currentUser.id, profileId);
@@ -591,6 +600,17 @@ export default function App() {
     } catch (error) {
       console.error('Could not send interest request:', error);
       showToast(error instanceof Error ? error.message : 'Unable to send the interest request.');
+    }
+  };
+
+  const handleSkipProfile = async (profileId: string) => {
+    if (!currentUser) return;
+    try {
+      await recordProfileSwipeDecision(currentUser.id, profileId, 'pass');
+      setProfilePreviews((previous) => previous.filter((profile) => profile.id !== profileId));
+    } catch (error) {
+      console.error('Could not save swipe decision:', error);
+      showToast(error instanceof Error ? error.message : 'Unable to skip this profile.');
     }
   };
 
@@ -837,6 +857,9 @@ export default function App() {
                 previews={profilePreviews}
                 language={language}
                 onViewPlans={() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' })}
+                onSendInterest={handleSendInterestRequest}
+                onSkipProfile={handleSkipProfile}
+                interestSentIds={new Set(interestRequests.outgoing.filter((request) => request.status === 'pending').map((request) => request.receiverUserId))}
               /> : <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm"><h3 className="font-serif text-lg font-bold text-emerald-950">Member profile discovery</h3><p className="mt-2 text-sm text-stone-600">Sign in to see locked previews of administrator-approved profiles. Full biodata is available to active members and administrators.</p></div>}
             </div>
 
@@ -888,6 +911,9 @@ export default function App() {
               previews={profilePreviews}
               language={language}
               onViewPlans={() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' })}
+              onSendInterest={handleSendInterestRequest}
+              onSkipProfile={handleSkipProfile}
+              interestSentIds={new Set(interestRequests.outgoing.filter((request) => request.status === 'pending').map((request) => request.receiverUserId))}
             /> : <div className="max-w-3xl mx-auto rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm"><h3 className="font-serif text-lg font-bold text-emerald-950">Member profile discovery</h3><p className="mt-2 text-sm text-stone-600">Sign in to see locked previews of administrator-approved profiles. Full biodata is available to active members and administrators.</p></div>}
           </div>
         )}
