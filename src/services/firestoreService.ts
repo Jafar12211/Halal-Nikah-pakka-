@@ -538,21 +538,8 @@ export async function createInterestRequest(
     throw new Error('Your introduction message must be 500 characters or fewer.');
   }
 
-  const [senderProfile, receiverProfile] = await Promise.all([
-    getDoc(doc(db, 'publicProfiles', sender.uid)),
-    getDoc(doc(db, 'publicProfiles', receiverUserId)),
-  ]);
-  const isApproved = (snapshot: typeof senderProfile) =>
-    snapshot.exists()
-    && snapshot.data().approvalStatus === 'approved'
-    && snapshot.data().isVerified === true;
-  if (!isApproved(senderProfile)) {
-    throw new Error('Your profile must be approved and verified before sending an interest request.');
-  }
-  if (!isApproved(receiverProfile)) {
-    throw new Error('This candidate is no longer available for interest requests.');
-  }
-
+  // Profile eligibility is checked atomically by Firestore Security Rules.
+  // This avoids client reads of private full-biodata documents for free members.
   const existingRequests = await getDocs(query(
     collection(db, 'interestRequests'),
     where('senderUserId', '==', sender.uid),
@@ -646,6 +633,26 @@ export async function saveProfileBookmark(uid: string, profileId: string): Promi
   await setDoc(bookmarkRef, {
     profileId,
     createdAt: serverTimestamp(),
+  });
+}
+
+export async function fetchSkippedProfileIds(uid: string): Promise<string[]> {
+  await requireOwnAccount(uid);
+  const snapshot = await getDocs(collection(db, 'users', uid, 'swipeDecisions'));
+  return snapshot.docs
+    .filter((entry) => entry.data().decision === 'pass')
+    .map((entry) => entry.id);
+}
+
+export async function recordProfileSwipeDecision(uid: string, profileId: string, decision: 'pass'): Promise<void> {
+  await requireOwnAccount(uid);
+  if (!profileId || profileId === uid || profileId.length > 128) {
+    throw new Error('Choose a valid profile.');
+  }
+  await setDoc(doc(db, 'users', uid, 'swipeDecisions', profileId), {
+    profileId,
+    decision,
+    updatedAt: serverTimestamp(),
   });
 }
 
