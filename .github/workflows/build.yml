@@ -49,7 +49,7 @@ jobs:
         run: npm ci --prefix functions --no-audit --no-fund
 
       - name: Validate and test trusted backend functions and migrations
-        run: npm run check --prefix functions && npm run test:account-deletion --prefix functions
+        run: npm run check --prefix functions && npm run test:migration --prefix functions
 
       - name: Run Firebase security rules tests
         run: npx --yes firebase-tools@15.35.0 emulators:exec --only auth,firestore,storage --project nikah-pakka-staging "npm run test:security"
