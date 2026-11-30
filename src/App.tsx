@@ -79,7 +79,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
 
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
-  const [profilePreviews, setProfilePreviews] = useState<Array<{ id: string; gender: 'bride' | 'groom'; ageBand: string; district: string }>>([]);
+  const [profilePreviews, setProfilePreviews] = useState<Array<{ id: string; gender: 'bride' | 'groom'; ageBand: string; district: string; maritalStatus: string; photoPath?: string }>>([]);
   const [hasActiveMembership, setHasActiveMembership] = useState(false);
   const [myProfile, setMyProfile] = useState<UserProfile | null>(null);
 
@@ -385,6 +385,8 @@ export default function App() {
             gender: data.gender === 'bride' ? 'bride' : 'groom',
             ageBand: typeof data.ageBand === 'string' ? data.ageBand : '18+',
             district: typeof data.district === 'string' ? data.district : 'Godavari region',
+            maritalStatus: typeof data.maritalStatus === 'string' ? data.maritalStatus : 'Not specified',
+            ...(typeof data.photoPath === 'string' ? { photoPath: data.photoPath } : {}),
           };
         }));
       }
