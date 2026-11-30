@@ -26,7 +26,7 @@ service firebase.storage {
     function approvedPhotoVisible(uid, fileName) {
       let profilePath = /databases/(default)/documents/publicProfiles/$(uid);
       let photoPath = 'profilePhotos/' + uid + '/' + fileName;
-      return activePaidMember()
+      return signedIn()
         && firestore.exists(profilePath)
         && firestore.get(profilePath).data.approvalStatus == 'approved'
         && firestore.get(profilePath).data.isVerified == true
