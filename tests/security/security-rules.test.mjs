@@ -341,7 +341,7 @@ test("Signed-out visitors can read only photos explicitly consented on approved 
       approvalStatus: "approved",
       isVerified: true,
       photoPrivacy: "visible",
-      photos: ["profilePhotos/candidate1/items/photo.webp"]
+      photos: ["profilePhotos/candidate1/photo.webp"]
     });
     await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/photo.webp"), {
       ownerUid: "candidate1",
