@@ -70,16 +70,20 @@ test('does not publish pending, unverified, or invalid registrations', () => {
 
 test('locked previews contain only non-identifying teaser fields', () => {
   const preview = toProfilePreview({
+    userId: 'candidate-1',
     candidateName: 'Private Name', gender: 'bride', age: 27,
     maritalStatus: 'Never Married', district: 'Yanam (Puducherry)',
     approvalStatus: 'approved', isVerified: true,
-    photos: ['profilePhotos/private/photo.webp'],
+    photoPrivacy: 'visible',
+    photos: ['profilePhotos/candidate-1/photo.webp'],
     guardianWaliContact: { phone: '+910000000000' }, education: 'Private degree'
   });
   assert.deepEqual(preview, {
     gender: 'bride',
     ageBand: '25-29',
     district: 'Yanam (Puducherry)',
+    maritalStatus: 'Never Married',
+    photoPath: 'profilePhotos/candidate-1/photo.webp',
     approvalStatus: 'approved',
     isVerified: true
   });
@@ -87,4 +91,23 @@ test('locked previews contain only non-identifying teaser fields', () => {
     assert.equal(Object.hasOwn(preview, privateKey), false);
   }
   assert.equal(toProfilePreview({ gender: 'bride', age: 17, approvalStatus: 'approved', isVerified: true }), null);
+});
+
+test('does not expose a photograph when the candidate has not opted into visible photos', () => {
+  const preview = toProfilePreview({
+    userId: 'candidate-2',
+    candidateName: 'Private Name',
+    gender: 'groom',
+    age: 31,
+    maritalStatus: 'Never Married',
+    district: 'Kakinada',
+    approvalStatus: 'approved',
+    isVerified: true,
+    photoPrivacy: 'blurred_until_request',
+    photos: ['profilePhotos/candidate-2/photo.webp'],
+    guardianWaliContact: { phone: '+910000000000' },
+  });
+  assert.equal(Object.hasOwn(preview, 'photoPath'), false);
+  assert.equal(Object.hasOwn(preview, 'candidateName'), false);
+  assert.equal(Object.hasOwn(preview, 'phone'), false);
 });
