@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { collection, doc, getDocs, limit, query, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, query, serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore';
 import { CheckCircle2, XCircle, RefreshCw, CreditCard } from 'lucide-react';
 import { auth, db } from '../services/firebase';
 
@@ -40,6 +40,9 @@ export const PaymentRequestsAdminPanel: React.FC = () => {
     setBusyId(request.id);
     setMessage('');
     try {
+      const reviewerEmail = auth.currentUser.email;
+      if (!reviewerEmail) throw new Error('The administrator account must have an email address to review payments.');
+      if (request.status !== 'pending') throw new Error('This payment request has already been reviewed.');
       if (status === 'approved') {
         const months = request.planId === 'monthly' ? 1 : request.planId === 'quarterly' ? 3 : request.planId === 'half_yearly' ? 6 : request.planId === 'yearly' ? 12 : 0;
         const expectedAmounts: Record<string, number> = { monthly: 500, quarterly: 1000, half_yearly: 1500, yearly: 2500 };
@@ -52,7 +55,7 @@ export const PaymentRequestsAdminPanel: React.FC = () => {
         const batch = writeBatch(db);
         batch.update(doc(db, 'paymentRequests', request.id), {
           status: 'approved',
-          reviewedBy: auth.currentUser.email || auth.currentUser.uid,
+          reviewedBy: reviewerEmail,
           reviewNote: 'Payment manually verified by administrator.',
           updatedAt: serverTimestamp(),
         });
@@ -67,17 +70,35 @@ export const PaymentRequestsAdminPanel: React.FC = () => {
           startsAt: startsAt.toISOString(),
           endsAt: endsAt.toISOString(),
           expiresAt: Timestamp.fromDate(endsAt),
-          approvedBy: auth.currentUser.email || auth.currentUser.uid,
+          approvedBy: reviewerEmail,
           approvedAt: serverTimestamp(),
+        });
+        const auditRef = doc(collection(db, 'auditLogs'));
+        batch.set(auditRef, {
+          action: 'MEMBERSHIP_APPROVED',
+          performedBy: reviewerEmail,
+          targetId: request.userId,
+          details: `Manually verified ${request.planName} payment of ₹${request.amountINR} (request ${request.id}).`,
+          timestamp: serverTimestamp(),
         });
         await batch.commit();
       } else {
-        await updateDoc(doc(db, 'paymentRequests', request.id), {
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'paymentRequests', request.id), {
           status: 'rejected',
-          reviewedBy: auth.currentUser.email || auth.currentUser.uid,
+          reviewedBy: reviewerEmail,
           reviewNote: 'Payment not verified by administrator.',
           updatedAt: serverTimestamp(),
         });
+        const auditRef = doc(collection(db, 'auditLogs'));
+        batch.set(auditRef, {
+          action: 'MEMBERSHIP_REJECTED',
+          performedBy: reviewerEmail,
+          targetId: request.userId,
+          details: `Rejected membership payment request ${request.id} for ${request.planName}.`,
+          timestamp: serverTimestamp(),
+        });
+        await batch.commit();
       }
       setMessage(status === 'approved' ? 'Payment request approved and membership record activated.' : 'Payment request rejected.');
       await refresh();
@@ -108,7 +129,7 @@ export const PaymentRequestsAdminPanel: React.FC = () => {
           ))}
         </div>
       )}
-      <p className="text-xs leading-relaxed text-stone-500">Approval creates a membership record after manual verification. Profile-view limits and paid-directory access enforcement are separate controls and are not changed by this payment-request workflow.</p>
+      <p className="text-xs leading-relaxed text-stone-500">Only an administrator-confirmed payment activates membership. Firestore rules enforce membership expiry before full biodata can be read. Candidate phone numbers and identity documents remain private.</p>
     </section>
   );
 };
