@@ -351,14 +351,8 @@ export default function App() {
   // Paid members/admins receive full approved biodata. Other signed-in users
   // receive only the separately stored minimal preview documents.
   const refreshProfiles = async () => {
-    if (!currentUser) {
-      setProfiles([]);
-      setProfilePreviews([]);
-      setSelectedProfile(null);
-      return;
-    }
     try {
-      if (isAdminUser(currentUser) || hasActiveMembership) {
+      if (currentUser && (isAdminUser(currentUser) || hasActiveMembership)) {
         const profilesQuery = query(
           collection(db, 'publicProfiles'),
           where('approvalStatus', '==', 'approved'),
@@ -728,6 +722,11 @@ export default function App() {
   const unreadMessagesCount = 0;
 
   const handleTabChange = (tab: AndroidTab) => {
+    if (!currentUser && tab !== 'home') {
+      setIsAuthOpen(true);
+      showToast('Please sign in to access member pages.');
+      return;
+    }
     if (tab === 'messages') {
       if (!currentUser) {
         setIsAuthOpen(true);
@@ -836,11 +835,12 @@ export default function App() {
                 userInterests={userInterests}
                 language={language}
                 onStartChat={handleStartChatWithProfile}
-              /> : currentUser ? <LockedProfilesList
+              /> : <LockedProfilesList
                 previews={profilePreviews}
                 language={language}
+                onSignIn={() => setIsAuthOpen(true)}
                 onViewPlans={() => { setActiveTab('home'); window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
-              /> : <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm"><h3 className="font-serif text-lg font-bold text-emerald-950">Member profile discovery</h3><p className="mt-2 text-sm text-stone-600">Sign in to see locked previews of administrator-approved profiles. Full biodata is available to active members and administrators.</p></div>}
+              />}
             </div>
 
             <div id="faqs-section">
@@ -943,13 +943,13 @@ export default function App() {
         language={language}
       />
 
-      <AndroidBottomNav
+      {currentUser && <AndroidBottomNav
         activeTab={activeTab}
         onChangeTab={handleTabChange}
         language={language}
         unreadMessagesCount={unreadMessagesCount}
         interestsCount={userInterests.size}
-      />
+      />}
 
       <ProfileDetailModal
         profile={selectedProfile}
@@ -979,7 +979,7 @@ export default function App() {
           setCurrentUser(user);
           setIsAuthOpen(false);
           setIsDrawerOpen(false);
-          setActiveTab('profile');
+          setActiveTab('home');
           showToast(`Assalamu Alaikum, ${user.name}!`);
           void refreshMyProfile();
         }}
