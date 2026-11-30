@@ -375,7 +375,8 @@ export default function App() {
         setProfiles([]);
         const previewsQuery = query(
           collection(db, 'profilePreviews'),
-          where('approvalStatus', '==', 'approved')
+          where('approvalStatus', '==', 'approved'),
+          where('isVerified', '==', true)
         );
         const snapshot = await getDocs(previewsQuery);
         setProfilePreviews(snapshot.docs.map((entry) => {
