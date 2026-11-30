@@ -16,6 +16,7 @@ interface LockedProfilesListProps {
   previews: LockedProfilePreview[];
   language: LanguageCode;
   onViewPlans: () => void;
+  onSignIn?: () => void;
 }
 
 const LockedPreviewCard: React.FC<{
@@ -97,8 +98,25 @@ export const LockedProfilesList: React.FC<LockedProfilesListProps> = ({
   previews,
   language,
   onViewPlans,
+  onSignIn,
 }) => {
   const isTelugu = language === 'te';
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [previews.length]);
+
+  useEffect(() => {
+    if (previews.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((index) => (index + 1) % previews.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [previews.length]);
+
+  const showPrevious = () => setActiveIndex((index) => (index - 1 + previews.length) % previews.length);
+  const showNext = () => setActiveIndex((index) => (index + 1) % previews.length);
 
   return (
     <section className="py-12 sm:py-16 bg-[#fdfbf7]">
@@ -125,14 +143,24 @@ export const LockedProfilesList: React.FC<LockedProfilesListProps> = ({
         </div>
 
         {previews.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-sm text-stone-500">
-            {isTelugu ? 'ప్రస్తుతం ధృవీకరించిన ప్రివ్యూలు లేవు.' : 'No approved profile previews are available yet.'}
+          <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center">
+            <p className="text-sm text-stone-600">{isTelugu ? 'త్వరలో అడ్మిన్ ధృవీకరించిన ప్రొఫైల్ ప్రివ్యూలు ఇక్కడ కనిపిస్తాయి.' : 'Administrator-approved profile previews will appear here as they become available.'}</p>
+            {onSignIn && <button type="button" onClick={onSignIn} className="mt-4 rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white">{isTelugu ? 'సైన్ ఇన్' : 'Sign in to continue'}</button>}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {previews.map((preview) => (
-              <LockedPreviewCard key={preview.id} preview={preview} isTelugu={isTelugu} onViewPlans={onViewPlans} />
-            ))}
+          <div className="mx-auto max-w-xl">
+            <LockedPreviewCard key={previews[activeIndex]?.id} preview={previews[activeIndex]} isTelugu={isTelugu} onViewPlans={onViewPlans} />
+            {previews.length > 1 && (
+              <div className="mt-4 flex items-center justify-center gap-4">
+                <button type="button" onClick={showPrevious} aria-label="Previous profile preview" className="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">‹</button>
+                <span className="text-xs tabular-nums text-stone-500">{activeIndex + 1} / {previews.length}</span>
+                <button type="button" onClick={showNext} aria-label="Next profile preview" className="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">›</button>
+              </div>
+            )}
+            <div className="mt-3 text-center">
+              {onSignIn && <button type="button" onClick={onSignIn} className="mr-3 rounded-lg border border-emerald-800 px-4 py-2 text-sm font-bold text-emerald-900 hover:bg-emerald-50">{isTelugu ? 'సైన్ ఇన్' : 'Sign in'}</button>}
+              <button type="button" onClick={onViewPlans} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-stone-950 hover:bg-amber-400">{isTelugu ? 'మెంబర్‌షిప్ ప్లాన్లు' : 'Explore membership plans'}</button>
+            </div>
           </div>
         )}
       </div>

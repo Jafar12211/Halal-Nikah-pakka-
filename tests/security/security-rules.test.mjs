@@ -316,6 +316,73 @@ test("Verified members can list only approved, verified public profiles", async 
 });
 
 
+test("Signed-out visitors can read only minimal approved profile previews", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "profilePreviews/candidate1"), {
+      gender: "bride",
+      ageBand: "25-29",
+      district: "Yanam (Puducherry)",
+      maritalStatus: "Never Married",
+      photoPath: "profilePhotos/candidate1/photo.webp",
+      approvalStatus: "approved",
+      isVerified: true,
+      updatedAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), "publicProfiles/candidate1"), validPublicProfile("candidate1"));
+  });
+  const db = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(db, "profilePreviews/candidate1")));
+  await assertFails(getDoc(doc(db, "publicProfiles/candidate1")));
+});
+
+test("Signed-out visitors can read only photos explicitly consented on approved profiles", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "publicProfiles/candidate1"), {
+      approvalStatus: "approved",
+      isVerified: true,
+      photoPrivacy: "visible",
+      photos: ["profilePhotos/candidate1/photo.webp"]
+    });
+    await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/photo.webp"), {
+      ownerUid: "candidate1",
+      dataUrl: "data:image/webp;base64,AQID",
+      contentType: "image/webp",
+      byteSize: 3,
+      createdAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/private.webp"), {
+      ownerUid: "candidate1",
+      dataUrl: "data:image/webp;base64,AQID",
+      contentType: "image/webp",
+      byteSize: 3,
+      createdAt: new Date()
+    });
+  });
+  const db = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(db, "profilePhotos/candidate1/items/photo.webp")));
+  await assertFails(getDoc(doc(db, "profilePhotos/candidate1/items/private.webp")));
+});
+
+test("Signed-out visitors cannot read photographs when the candidate has not opted in", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "publicProfiles/candidate1"), {
+      approvalStatus: "approved",
+      isVerified: true,
+      photoPrivacy: "avatar_only",
+      photos: []
+    });
+    await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/photo.webp"), {
+      ownerUid: "candidate1",
+      dataUrl: "data:image/webp;base64,AQID",
+      contentType: "image/webp",
+      byteSize: 3,
+      createdAt: new Date()
+    });
+  });
+  const db = testEnv.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(db, "profilePhotos/candidate1/items/photo.webp")));
+});
+
 test("Signed-in unpaid users can read only minimal approved profile previews", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "profilePreviews/candidate1"), {
