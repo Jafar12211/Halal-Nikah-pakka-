@@ -1,0 +1,62 @@
+name: Import approved staging profiles into production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_import:
+        description: 'Confirm one-time import of approved, consented profiles from staging into production'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nikah-pakka-staging-profile-import
+  cancel-in-progress: false
+
+jobs:
+  import-approved-previews:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_import == true
+    name: Copy approved and consented preview profiles
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out production main
+        uses: actions/checkout@v4
+
+      - name: Verify both Firebase project credentials
+        shell: bash
+        env:
+          FIREBASE_SERVICE_ACCOUNT_STAGING: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_STAGING }}
+          FIREBASE_SERVICE_ACCOUNT_PRODUCTION: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PRODUCTION }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_SERVICE_ACCOUNT_STAGING" || { echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_STAGING."; exit 1; }
+          test -n "$FIREBASE_SERVICE_ACCOUNT_PRODUCTION" || { echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_PRODUCTION."; exit 1; }
+          node - <<'NODE'
+          const staging = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_STAGING);
+          const production = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_PRODUCTION);
+          if (staging.project_id !== 'nikah-pakka-staging' || !staging.client_email || !staging.private_key) {
+            throw new Error('Staging credential must belong to nikah-pakka-staging.');
+          }
+          if (production.project_id !== 'nikah-pakka' || !production.client_email || !production.private_key) {
+            throw new Error('Production credential must belong to nikah-pakka.');
+          }
+          console.log('Both service-account project IDs verified.');
+          NODE
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install trusted migration dependencies
+        run: npm ci --prefix functions --no-audit --no-fund
+
+      - name: Import approved, consented profiles without overwriting production members
+        env:
+          FIREBASE_SERVICE_ACCOUNT_STAGING: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_STAGING }}
+          FIREBASE_SERVICE_ACCOUNT_PRODUCTION: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PRODUCTION }}
+        run: node functions/scripts/sync-approved-staging-previews.cjs
