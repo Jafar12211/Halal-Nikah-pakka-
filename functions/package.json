@@ -7,7 +7,7 @@
     "node": "22"
   },
   "scripts": {
-    "check": "node --check index.js",
+    "check": "node --check index.js && node --check scripts/sync-approved-staging-previews.cjs && node --check scripts/migrate-approved-public-profiles.cjs",
     "test:account-deletion": "node --test test/*.test.cjs",
     "test:migration": "node --test test/migrate-approved-public-profiles.test.cjs"
   },
