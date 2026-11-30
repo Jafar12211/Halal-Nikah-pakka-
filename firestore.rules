@@ -102,8 +102,7 @@ function validUserDocument(item, uid) {
       let photoPath = 'profilePhotos/' + uid + '/' + photoId;
       // Approved candidates may opt in to showing a photograph in the
       // signed-in preview directory. Full biodata remains membership-gated.
-      return signedIn()
-        && exists(profilePath)
+      return exists(profilePath)
         && get(profilePath).data.approvalStatus == 'approved'
         && get(profilePath).data.isVerified == true
         && get(profilePath).data.photoPrivacy == 'visible'
