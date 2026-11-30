@@ -839,7 +839,7 @@ export default function App() {
               /> : currentUser ? <LockedProfilesList
                 previews={profilePreviews}
                 language={language}
-                onViewPlans={() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' })}
+                onViewPlans={() => { setActiveTab('home'); window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
               /> : <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm"><h3 className="font-serif text-lg font-bold text-emerald-950">Member profile discovery</h3><p className="mt-2 text-sm text-stone-600">Sign in to see locked previews of administrator-approved profiles. Full biodata is available to active members and administrators.</p></div>}
             </div>
 
@@ -890,7 +890,7 @@ export default function App() {
             /> : currentUser ? <LockedProfilesList
               previews={profilePreviews}
               language={language}
-              onViewPlans={() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' })}
+              onViewPlans={() => { setActiveTab('home'); window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
             /> : <div className="max-w-3xl mx-auto rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm"><h3 className="font-serif text-lg font-bold text-emerald-950">Member profile discovery</h3><p className="mt-2 text-sm text-stone-600">Sign in to see locked previews of administrator-approved profiles. Full biodata is available to active members and administrators.</p></div>}
           </div>
         )}
