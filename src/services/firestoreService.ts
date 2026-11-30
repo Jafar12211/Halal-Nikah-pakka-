@@ -473,14 +473,21 @@ export async function updateProfileApprovalStatusFirestore(
     const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
     // Minimal teaser only: never copy candidate name, exact age, photos,
     // family, education, profession, or contact information.
-    batch.set(profilePreviewRef, {
+    const previewPhotoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
+      ? data.photos.find((photo: unknown) =>
+          typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
+        )
+      : undefined;
+    batch.set(profilePreviewRef, removeUndefined({
       gender: data.gender,
       ageBand,
       district: typeof data.district === 'string' ? data.district : '',
+      maritalStatus: data.maritalStatus,
+      ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
       approvalStatus: 'approved',
       isVerified: true,
       updatedAt: serverTimestamp(),
-    });
+    }));
   } else {
     // Unpublish both full and preview listings when a profile is not approved.
     batch.delete(publicProfileRef);

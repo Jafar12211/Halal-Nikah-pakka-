@@ -322,6 +322,8 @@ test("Signed-in unpaid users can read only minimal approved profile previews", a
       gender: "bride",
       ageBand: "25-29",
       district: "Yanam (Puducherry)",
+      maritalStatus: "Never Married",
+      photoPath: "profilePhotos/candidate1/photo.webp",
       approvalStatus: "approved",
       isVerified: true,
       updatedAt: new Date()
@@ -331,6 +333,78 @@ test("Signed-in unpaid users can read only minimal approved profile previews", a
   const db = testEnv.authenticatedContext("unpaid1", { email_verified: true }).firestore();
   await assertSucceeds(getDoc(doc(db, "profilePreviews/candidate1")));
   await assertFails(getDoc(doc(db, "publicProfiles/candidate1")));
+});
+
+test("Unpaid signed-in members can read a candidate-consented Firestore photo only", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "publicProfiles/candidate1"), {
+      approvalStatus: "approved",
+      isVerified: true,
+      photoPrivacy: "visible",
+      photos: ["profilePhotos/candidate1/photo.webp"]
+    });
+    await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/photo.webp"), {
+      ownerUid: "candidate1",
+      dataUrl: "data:image/webp;base64,AQID",
+      contentType: "image/webp",
+      byteSize: 3,
+      createdAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/private.webp"), {
+      ownerUid: "candidate1",
+      dataUrl: "data:image/webp;base64,AQID",
+      contentType: "image/webp",
+      byteSize: 3,
+      createdAt: new Date()
+    });
+  });
+  const unpaidDb = testEnv.authenticatedContext("unpaid1").firestore();
+  await assertSucceeds(getDoc(doc(unpaidDb, "profilePhotos/candidate1/items/photo.webp")));
+  await assertFails(getDoc(doc(unpaidDb, "profilePhotos/candidate1/items/private.webp")));
+});
+
+test("Unpaid signed-in members cannot read photographs when the candidate has not opted in", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "publicProfiles/candidate1"), {
+      approvalStatus: "approved",
+      isVerified: true,
+      photoPrivacy: "avatar_only",
+      photos: []
+    });
+    await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/photo.webp"), {
+      ownerUid: "candidate1",
+      dataUrl: "data:image/webp;base64,AQID",
+      contentType: "image/webp",
+      byteSize: 3,
+      createdAt: new Date()
+    });
+  });
+  const unpaidDb = testEnv.authenticatedContext("unpaid1").firestore();
+  await assertFails(getDoc(doc(unpaidDb, "profilePhotos/candidate1/items/photo.webp")));
+});
+
+test("Administrators can publish a preview with only approved basic details and an optional consented photo path", async () => {
+  const adminDb = testEnv.authenticatedContext("admin1", { admin: true, email: "admin@example.com" }).firestore();
+  await assertSucceeds(setDoc(doc(adminDb, "profilePreviews/member1"), {
+    gender: "groom",
+    ageBand: "25-29",
+    district: "Yanam",
+    maritalStatus: "Never Married",
+    photoPath: "profilePhotos/member1/photo.webp",
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(adminDb, "profilePreviews/member2"), {
+    gender: "bride",
+    ageBand: "25-29",
+    district: "Yanam",
+    maritalStatus: "Never Married",
+    phone: "+910000000000",
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp()
+  }));
 });
 
 test("Unpaid users cannot read full biodata even when email verified", async () => {
@@ -450,6 +524,14 @@ test("An administrator can create an audit log", async () => {
       targetId: "member1",
       action: "DOCUMENT_VERIFIED",
       details: "Test verification"
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(adminDb, "auditLogs/membership-approved"), {
+      performedBy: "admin@example.com",
+      targetId: "member1",
+      action: "MEMBERSHIP_APPROVED",
+      details: "Manual payment confirmation"
     })
   );
 });

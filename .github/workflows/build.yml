@@ -39,5 +39,17 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Run TypeScript validation and unit tests
+        run: npm run lint && npm run test:unit
+
+      - name: Build production web bundle
+        run: npm run build
+
+      - name: Install trusted backend dependencies
+        run: npm ci --prefix functions --no-audit --no-fund
+
+      - name: Validate and test trusted backend functions and migrations
+        run: npm run check --prefix functions && npm run test:migration --prefix functions
+
       - name: Run Firebase security rules tests
         run: npx --yes firebase-tools@15.35.0 emulators:exec --only auth,firestore,storage --project nikah-pakka-staging "npm run test:security"

@@ -100,7 +100,9 @@ function validUserDocument(item, uid) {
     function approvedPhotoVisible(uid, photoId) {
       let profilePath = /databases/$(database)/documents/publicProfiles/$(uid);
       let photoPath = 'profilePhotos/' + uid + '/' + photoId;
-      return activePaidMember()
+      // Approved candidates may opt in to showing a photograph in the
+      // signed-in preview directory. Full biodata remains membership-gated.
+      return signedIn()
         && exists(profilePath)
         && get(profilePath).data.approvalStatus == 'approved'
         && get(profilePath).data.isVerified == true
@@ -286,19 +288,28 @@ function validUserDocument(item, uid) {
     // The document ID is an internal account key; no candidate name, exact age,
     // photo, contact, family, education, or employment details are included.
     match /profilePreviews/{uid} {
-      allow read: if signedIn() && resource.data.approvalStatus == 'approved';
+      // Only signed-in users can read the intentionally limited preview.
+      allow read: if signedIn()
+        && resource.data.approvalStatus == 'approved'
+        && resource.data.isVerified == true;
       allow create, update: if admin()
         && request.resource.data.keys().hasAll([
-          'gender', 'ageBand', 'district', 'approvalStatus', 'isVerified', 'updatedAt'
+          'gender', 'ageBand', 'district', 'maritalStatus',
+          'approvalStatus', 'isVerified', 'updatedAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'gender', 'ageBand', 'district', 'approvalStatus', 'isVerified', 'updatedAt'
+          'gender', 'ageBand', 'district', 'maritalStatus',
+          'photoPath', 'approvalStatus', 'isVerified', 'updatedAt'
         ])
         && request.resource.data.gender in ['bride', 'groom']
         && request.resource.data.ageBand is string
         && request.resource.data.ageBand.size() <= 16
         && request.resource.data.district is string
         && request.resource.data.district.size() <= 80
+        && request.resource.data.maritalStatus in ['Never Married', 'Divorced', 'Widowed']
+        && (!('photoPath' in request.resource.data)
+          || (request.resource.data.photoPath is string
+            && request.resource.data.photoPath.matches('profilePhotos/' + uid + '/[^/]+')))
         && request.resource.data.approvalStatus == 'approved'
         && request.resource.data.isVerified == true
         && request.resource.data.updatedAt == request.time;
@@ -380,7 +391,7 @@ function validUserDocument(item, uid) {
       allow create: if admin()
         && request.resource.data.performedBy == request.auth.token.email
         && request.resource.data.targetId is string
-        && request.resource.data.action in ['PROFILE_APPROVED', 'PROFILE_REJECTED', 'PROFILE_SUSPENDED', 'DOCUMENT_VERIFIED']
+        && request.resource.data.action in ['PROFILE_APPROVED', 'PROFILE_REJECTED', 'PROFILE_SUSPENDED', 'DOCUMENT_VERIFIED', 'MEMBERSHIP_APPROVED', 'MEMBERSHIP_REJECTED']
         && request.resource.data.details is string;
       allow update, delete: if false;
     }

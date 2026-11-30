@@ -8,7 +8,8 @@
   },
   "scripts": {
     "check": "node --check index.js",
-    "test:account-deletion": "node --test test/*.test.cjs"
+    "test:account-deletion": "node --test test/*.test.cjs",
+    "test:migration": "node --test test/migrate-approved-public-profiles.test.cjs"
   },
   "dependencies": {
     "firebase-admin": "^13.10.0",

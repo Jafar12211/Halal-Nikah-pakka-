@@ -79,7 +79,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
 
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
-  const [profilePreviews, setProfilePreviews] = useState<Array<{ id: string; gender: 'bride' | 'groom'; ageBand: string; district: string }>>([]);
+  const [profilePreviews, setProfilePreviews] = useState<Array<{ id: string; gender: 'bride' | 'groom'; ageBand: string; district: string; maritalStatus: string; photoPath?: string }>>([]);
   const [hasActiveMembership, setHasActiveMembership] = useState(false);
   const [myProfile, setMyProfile] = useState<UserProfile | null>(null);
 
@@ -375,7 +375,8 @@ export default function App() {
         setProfiles([]);
         const previewsQuery = query(
           collection(db, 'profilePreviews'),
-          where('approvalStatus', '==', 'approved')
+          where('approvalStatus', '==', 'approved'),
+          where('isVerified', '==', true)
         );
         const snapshot = await getDocs(previewsQuery);
         setProfilePreviews(snapshot.docs.map((entry) => {
@@ -385,6 +386,8 @@ export default function App() {
             gender: data.gender === 'bride' ? 'bride' : 'groom',
             ageBand: typeof data.ageBand === 'string' ? data.ageBand : '18+',
             district: typeof data.district === 'string' ? data.district : 'Godavari region',
+            maritalStatus: typeof data.maritalStatus === 'string' ? data.maritalStatus : 'Not specified',
+            ...(typeof data.photoPath === 'string' ? { photoPath: data.photoPath } : {}),
           };
         }));
       }
@@ -836,7 +839,7 @@ export default function App() {
               /> : currentUser ? <LockedProfilesList
                 previews={profilePreviews}
                 language={language}
-                onViewPlans={() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' })}
+                onViewPlans={() => { setActiveTab('home'); window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
               /> : <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm"><h3 className="font-serif text-lg font-bold text-emerald-950">Member profile discovery</h3><p className="mt-2 text-sm text-stone-600">Sign in to see locked previews of administrator-approved profiles. Full biodata is available to active members and administrators.</p></div>}
             </div>
 
@@ -887,7 +890,7 @@ export default function App() {
             /> : currentUser ? <LockedProfilesList
               previews={profilePreviews}
               language={language}
-              onViewPlans={() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' })}
+              onViewPlans={() => { setActiveTab('home'); window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
             /> : <div className="max-w-3xl mx-auto rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm"><h3 className="font-serif text-lg font-bold text-emerald-950">Member profile discovery</h3><p className="mt-2 text-sm text-stone-600">Sign in to see locked previews of administrator-approved profiles. Full biodata is available to active members and administrators.</p></div>}
           </div>
         )}
