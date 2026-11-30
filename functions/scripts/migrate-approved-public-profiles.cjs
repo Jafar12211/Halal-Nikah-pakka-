@@ -95,10 +95,17 @@ function toProfilePreview(data) {
     !Number.isFinite(age) || age < 18 || age > 100
   ) return null;
   const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
+  const photoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
+    ? data.photos.find((photo) =>
+        typeof photo === 'string' && photo.startsWith(`profilePhotos/${data.userId}/`)
+      )
+    : undefined;
   return {
     gender: data.gender,
     ageBand,
     district: typeof data.district === 'string' ? data.district.slice(0, 80) : '',
+    maritalStatus: data.maritalStatus,
+    ...(photoPath ? { photoPath } : {}),
     approvalStatus: 'approved',
     isVerified: true,
   };
@@ -113,7 +120,7 @@ async function runMigration() {
   const { getFirestore, FieldValue } = require('firebase-admin/firestore');
   const app = getApps()[0] || initializeApp({ credential: applicationDefault(), projectId });
   const db = getFirestore(app);
-  const marker = db.doc('_systemMigrations/locked-profile-access-v2');
+  const marker = db.doc('_systemMigrations/locked-profile-access-v3');
   const existingMarker = await marker.get();
   if (existingMarker.exists) {
     process.stdout.write('Sanitized public-profile migration already completed; skipping.\\n');
@@ -167,7 +174,7 @@ async function runMigration() {
   }
   await commitBatch();
   await marker.set({
-    migration: 'locked-profile-access-v2',
+    migration: 'locked-profile-access-v3',
     completedAt: FieldValue.serverTimestamp(),
     published,
     skipped,
