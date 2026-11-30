@@ -27,7 +27,6 @@ async function main() {
 
   const candidates = await sourceDb.collection('registrations')
     .where('approvalStatus', '==', 'approved')
-    .where('isVerified', '==', true)
     .get();
 
   let batch = targetDb.batch();
@@ -50,7 +49,7 @@ async function main() {
 
     // Do not transfer a staging registration unless the candidate explicitly
     // confirmed the consent record and the administrator approved the profile.
-    if (source.userId !== uid || source.candidateConsentConfirmed !== true
+    if (source.userId !== uid || source.isVerified !== true || source.candidateConsentConfirmed !== true
       || typeof source.candidateConsentAt !== 'string' || !source.candidateConsentAt.trim()) {
       skippedConsent += 1;
       continue;
@@ -65,12 +64,14 @@ async function main() {
 
     const targetProfileRef = targetDb.doc(`publicProfiles/${uid}`);
     const targetPreviewRef = targetDb.doc(`profilePreviews/${uid}`);
-    const [existingProfile, existingPreview] = await Promise.all([
+    const targetRegistrationRef = targetDb.doc(`registrations/${uid}`);
+    const [existingProfile, existingPreview, existingRegistration] = await Promise.all([
       targetProfileRef.get(),
       targetPreviewRef.get(),
+      targetRegistrationRef.get(),
     ]);
-    // Never overwrite any existing production member or preview.
-    if (existingProfile.exists || existingPreview.exists) {
+    // Never overwrite or publish over any existing production member or preview.
+    if (existingProfile.exists || existingPreview.exists || existingRegistration.exists) {
       skippedExisting += 1;
       continue;
     }
