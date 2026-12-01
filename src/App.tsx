@@ -838,7 +838,7 @@ export default function App() {
               /> : <LockedProfilesList
                 previews={profilePreviews}
                 language={language}
-                onSignIn={() => setIsAuthOpen(true)}
+                onSignIn={!currentUser ? () => setIsAuthOpen(true) : undefined}
                 onViewPlans={() => { setActiveTab('home'); window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
               />}
             </div>
