@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, ShieldCheck } from 'lucide-react';
+import { Heart, ShieldCheck, Mail, Phone, MessageCircle, MapPin } from 'lucide-react';
 
 interface FooterProps {
   onOpenRegister: () => void;
@@ -69,6 +69,47 @@ export const Footer: React.FC<FooterProps> = ({ onOpenRegister, onOpenShare }) =
 
           </div>
         </div>
+
+        {/* Public administrator contact details */}
+        <section aria-labelledby="contact-us-heading" className="py-8 border-b border-stone-800">
+          <h3 id="contact-us-heading" className="text-sm font-bold uppercase tracking-wider text-white mb-5">
+            Contact Us – Nikah Pakka Administration
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-xs text-stone-400">Administrator</p>
+                <p className="text-sm font-semibold text-white">Mohammed Imam Jafar</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <Mail className="w-5 h-5 text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-xs text-stone-400">Email</p>
+                <a href="mailto:jafarmd0007@gmail.com" className="text-sm text-white hover:text-amber-300 underline underline-offset-4 break-all">jafarmd0007@gmail.com</a>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <Phone className="w-5 h-5 text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-xs text-stone-400">Mobile</p>
+                <a href="tel:+917036368857" className="text-sm text-white hover:text-amber-300 underline underline-offset-4">+91 70363 68857</a>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <MessageCircle className="w-5 h-5 text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-xs text-stone-400">WhatsApp</p>
+                <a href="https://wa.me/917036368857" target="_blank" rel="noopener noreferrer" className="text-sm text-white hover:text-amber-300 underline underline-offset-4">Chat with the administrator</a>
+              </div>
+            </div>
+          </div>
+          <p className="mt-5 flex items-center gap-2 text-xs text-stone-400">
+            <MapPin className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+            Serving Yanam and the Godavari region
+          </p>
+        </section>
 
         {/* Quiet Bottom Strip */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
