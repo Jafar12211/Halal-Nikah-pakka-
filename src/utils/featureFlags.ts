@@ -18,8 +18,11 @@ export const isFirebaseStorageEmulatorEnabled = (): boolean => {
   }
 };
 
-/** Profile photos use bounded Firestore documents and do not require Storage billing. */
-export const isPhotoUploadEnabled = (): boolean => true;
+/** Hosted media uploads are deliberately disabled for the Spark-plan public launch. */
+export const isPhotoUploadEnabled = (): boolean => false;
+
+/** Messaging remains off until server-backed, access-controlled persistence is deployed. */
+export const isCloudMessagingEnabled = (): boolean => false;
 
 /**
  * Account deletion needs the trusted deleteOwnAccount callable. In no-billing

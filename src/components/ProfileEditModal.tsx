@@ -232,7 +232,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!isPhotoUploadEnabled()) {
-      setErrorMsg('Profile photo uploads are temporarily unavailable in staging.');
+      setErrorMsg('Profile photo uploads are temporarily disabled while Nikah Pakka remains on the Firebase Spark plan.');
       return;
     }
     const files = Array.from(event.target.files || []);
@@ -254,6 +254,10 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isPhotoUploadEnabled()) {
+      setErrorMsg('Identity-document uploads are temporarily disabled on the Firebase Spark plan. Please do not send identity documents through WhatsApp or email.');
+      return;
+    }
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!currentUser || !file) return;
@@ -1036,7 +1040,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                   <div>
                     <strong className="text-emerald-950">Your privacy matters</strong>
                     <p className="text-stone-600 mt-1">
-                      Government ID files are uploaded to private Firebase Storage for administrator review. Never enter a full Aadhaar, PAN, or passport number here; provide only a masked reference.
+                      Existing identity files, if any, remain private to the account owner and authorized administrators. New media uploads are disabled for the Spark-plan launch. Never send identity documents through chat or email.
                     </p>
                   </div>
                 </div>
@@ -1086,8 +1090,8 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                     </label>
                   ) : (
                     <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs">
-                      <p className="font-semibold">Photo uploads are available on staging.</p>
-                      <p className="text-[11px] text-amber-800 mt-0.5">Choose up to five photos. Each is compressed before being saved securely.</p>
+                      <p className="font-semibold">Photo uploads are disabled for the Firebase Spark launch.</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">No new photographs are accepted. Existing photographs remain subject to the saved privacy setting.</p>
                     </div>
                   )}
                 </div>
@@ -1101,11 +1105,11 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                     </select>
                     <input className={inputClass} value={maskedDocumentId} onChange={(e) => setMaskedDocumentId(e.target.value)} placeholder="Masked ID (e.g. XXXX-1234)" maxLength={32} />
                   </div>
-                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-800 text-white font-semibold cursor-pointer">
-                    <Lock className="w-4 h-4" /> {uploadingDocument ? 'Uploading...' : 'Upload private ID image'}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingDocument} onChange={handleDocumentUpload} className="sr-only" />
-                  </label>
-                  <p className="text-[11px] text-stone-500">JPG, PNG or WEBP image up to 5 MB. It is compressed and stored privately in Firestore; PDF uploads are not supported on the free plan.</p>
+                  <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs">
+                    <p className="font-semibold">New identity-document uploads are disabled.</p>
+                    <p className="mt-1">Nikah Pakka is remaining on Firebase Spark with no billing enabled. Existing uploaded documents, if any, remain private and available to authorized reviewers.</p>
+                    <p className="mt-1">Do not send Aadhaar, PAN, passport or voter ID images through WhatsApp, email or public chat.</p>
+                  </div>
                   {documents.map((item) => <div key={item.id} className="text-xs rounded bg-stone-50 p-2 flex justify-between gap-2"><span>{item.type} · {item.maskedId} · {item.fileName}</span><strong className={item.verified ? 'text-emerald-700' : 'text-amber-700'}>{item.verified ? 'Verified' : 'Pending review'}</strong></div>)}
                 </div>
 

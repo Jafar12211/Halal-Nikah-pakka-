@@ -95,6 +95,16 @@ const seedActiveMembership = async (uid) => {
   });
 };
 
+const seedStorageObject = async (path, contentType) => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await uploadBytes(
+      ref(context.storage(), path),
+      new Uint8Array([1, 2, 3]),
+      { contentType }
+    );
+  });
+};
+
 after(async () => {
   await testEnv?.cleanup();
 });
@@ -210,6 +220,38 @@ test("An administrator can verify a government ID", async () => {
       }]
     })
   );
+});
+
+test("An administrator cannot approve a profile until every ID document is verified", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+  });
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+
+  await assertFails(updateDoc(doc(adminDb, "registrations/member1"), {
+    approvalStatus: "approved",
+    isVerified: true
+  }));
+
+  await assertSucceeds(updateDoc(doc(adminDb, "registrations/member1"), {
+    documents: [{
+      ...documentMetadata,
+      storagePath: "identityDocuments/member1/identity.pdf",
+      verified: true,
+      verifiedBy: "admin@example.com"
+    }]
+  }));
+
+  await assertSucceeds(updateDoc(doc(adminDb, "registrations/member1"), {
+    approvalStatus: "approved",
+    isVerified: true
+  }));
 });
 
 test("An administrator cannot add unexpected identity-document fields", async () => {
@@ -635,91 +677,44 @@ test("An administrator cannot forge another audit identity", async () => {
   );
 });
 
-test("A member can upload and read their own identity document", async () => {
-  const storage = testEnv.authenticatedContext("member1").storage();
-  const file = ref(storage, "identityDocuments/member1/identity.pdf");
+test("New identity-document uploads are denied while existing owner files remain readable", async () => {
+  const ownerStorage = testEnv.authenticatedContext("member1").storage();
+  const file = ref(ownerStorage, "identityDocuments/member1/identity.pdf");
 
-  await assertSucceeds(
-    uploadBytes(file, new Uint8Array([1, 2, 3]), {
-      contentType: "application/pdf"
-    })
-  );
+  await assertFails(uploadBytes(file, new Uint8Array([1, 2, 3]), {
+    contentType: "application/pdf"
+  }));
 
+  await seedStorageObject("identityDocuments/member1/identity.pdf", "application/pdf");
   await assertSucceeds(getBytes(file));
 });
 
 test("Another member cannot read a private identity document", async () => {
-  const ownerStorage = testEnv.authenticatedContext("member1").storage();
+  await seedStorageObject("identityDocuments/member1/identity.pdf", "application/pdf");
   const otherStorage = testEnv.authenticatedContext("member2").storage();
-
-  await uploadBytes(
-    ref(ownerStorage, "identityDocuments/member1/identity.pdf"),
-    new Uint8Array([1, 2, 3]),
-    { contentType: "application/pdf" }
-  );
-
-  await assertFails(
-    getBytes(
-      ref(otherStorage, "identityDocuments/member1/identity.pdf")
-    )
-  );
+  await assertFails(getBytes(ref(otherStorage, "identityDocuments/member1/identity.pdf")));
 });
 
-test("An administrator can read a member's identity document", async () => {
-  const ownerStorage = testEnv.authenticatedContext("member1").storage();
-  const adminStorage = testEnv.authenticatedContext(
-    "admin1",
-    { admin: true }
-  ).storage();
-
-  await uploadBytes(
-    ref(ownerStorage, "identityDocuments/member1/identity.pdf"),
-    new Uint8Array([1, 2, 3]),
-    { contentType: "application/pdf" }
-  );
-
-  await assertSucceeds(
-    getBytes(
-      ref(adminStorage, "identityDocuments/member1/identity.pdf")
-    )
-  );
+test("An administrator can read a member's existing identity document", async () => {
+  await seedStorageObject("identityDocuments/member1/identity.pdf", "application/pdf");
+  const adminStorage = testEnv.authenticatedContext("admin1", { admin: true }).storage();
+  await assertSucceeds(getBytes(ref(adminStorage, "identityDocuments/member1/identity.pdf")));
 });
 
 test("A verified admin email without the admin custom claim cannot read identity documents", async () => {
-  const ownerStorage = testEnv.authenticatedContext("member1").storage();
+  await seedStorageObject("identityDocuments/member1/identity.pdf", "application/pdf");
   const emailOnlyStorage = testEnv.authenticatedContext(
     "email-only-user",
-    { email_verified: true, email: "jafarmd0007@gmail.com" }
+    { email_verified: true, email: "admin@example.com" }
   ).storage();
-
-  await uploadBytes(
-    ref(ownerStorage, "identityDocuments/member1/identity.pdf"),
-    new Uint8Array([1, 2, 3]),
-    { contentType: "application/pdf" }
-  );
-
-  await assertFails(
-    getBytes(ref(emailOnlyStorage, "identityDocuments/member1/identity.pdf"))
-  );
+  await assertFails(getBytes(ref(emailOnlyStorage, "identityDocuments/member1/identity.pdf")));
 });
 
 test("Other members cannot read private profile photos", async () => {
-  const ownerStorage = testEnv.authenticatedContext("member1").storage();
+  await seedStorageObject("profilePhotos/member1/photo.png", "image/png");
   const otherStorage = testEnv.authenticatedContext("member2").storage();
-
-  await uploadBytes(
-    ref(ownerStorage, "profilePhotos/member1/photo.png"),
-    new Uint8Array([1, 2, 3]),
-    { contentType: "image/png" }
-  );
-
-  await assertFails(
-    getBytes(
-      ref(otherStorage, "profilePhotos/member1/photo.png")
-    )
-  );
+  await assertFails(getBytes(ref(otherStorage, "profilePhotos/member1/photo.png")));
 });
-
 
 test("Unpaid members cannot read photos even when a profile marks them visible", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -728,54 +723,44 @@ test("Unpaid members cannot read photos even when a profile marks them visible",
       photos: ["profilePhotos/member1/photo.webp"]
     });
   });
-  const ownerStorage = testEnv.authenticatedContext("member1").storage();
+  await seedStorageObject("profilePhotos/member1/photo.webp", "image/webp");
   const unpaidStorage = testEnv.authenticatedContext("member2", { email_verified: true }).storage();
-  await uploadBytes(ref(ownerStorage, "profilePhotos/member1/photo.webp"), new Uint8Array([1, 2, 3]), {
-    contentType: "image/png"
-  });
   await assertFails(getBytes(ref(unpaidStorage, "profilePhotos/member1/photo.webp")));
 });
 
 test("Other members can read approved and visible profile photos", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(
-      doc(context.firestore(), "publicProfiles/member1"),
-      {
-        approvalStatus: "approved",
-        isVerified: true,
-        photoPrivacy: "visible",
-        photos: ["profilePhotos/member1/photo.png"]
-      }
-    );
+    await setDoc(doc(context.firestore(), "publicProfiles/member1"), {
+      approvalStatus: "approved",
+      isVerified: true,
+      photoPrivacy: "visible",
+      photos: ["profilePhotos/member1/photo.png"]
+    });
   });
-
-  const ownerStorage = testEnv.authenticatedContext("member1").storage();
   await seedActiveMembership("member2");
+  await seedStorageObject("profilePhotos/member1/photo.png", "image/png");
   const otherStorage = testEnv.authenticatedContext("member2", { email_verified: true }).storage();
-
-  await uploadBytes(
-    ref(ownerStorage, "profilePhotos/member1/photo.png"),
-    new Uint8Array([1, 2, 3]),
-    { contentType: "image/png" }
-  );
-
-  await assertSucceeds(
-    getBytes(
-      ref(otherStorage, "profilePhotos/member1/photo.png")
-    )
-  );
+  await assertSucceeds(getBytes(ref(otherStorage, "profilePhotos/member1/photo.png")));
 });
 
-test("A member can create and read their own compressed Firestore profile photo", async () => {
+test("New compressed Firestore profile-photo uploads are denied", async () => {
   const db = testEnv.authenticatedContext("member1").firestore();
   const photo = doc(db, "profilePhotos/member1/items/photo.webp");
-  await assertSucceeds(setDoc(photo, {
+  const data = {
     ownerUid: "member1",
     dataUrl: "data:image/webp;base64,AQID",
     contentType: "image/webp",
     byteSize: 3,
     createdAt: serverTimestamp()
-  }));
+  };
+  await assertFails(setDoc(photo, data));
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "profilePhotos/member1/items/photo.webp"), {
+      ...data,
+      createdAt: new Date()
+    });
+  });
   await assertSucceeds(getDoc(photo));
 });
 

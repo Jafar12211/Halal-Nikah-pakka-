@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { auth } from '../services/firebase';
+import { isPhotoUploadEnabled } from '../utils/featureFlags';
 import { MatrimonyProfile, RegisteredByRole } from '../types/matrimony';
 import { uploadProfilePhoto, uploadGovernmentId, deleteStorageFile, type GovernmentDocumentType } from '../services/firebaseStorageService';
 
@@ -150,6 +151,10 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   };
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isPhotoUploadEnabled()) {
+      setErrorMessage('Photo uploads are temporarily disabled while Nikah Pakka remains on the Firebase Spark plan.');
+      return;
+    }
     const files = Array.from(event.target.files || []);
     event.target.value = '';
     if (!auth.currentUser || !files.length) return;
@@ -171,6 +176,10 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   };
 
   const handleIdentityUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isPhotoUploadEnabled()) {
+      setErrorMessage('Identity-document uploads are temporarily disabled on the Firebase Spark plan. Please do not send identity documents through WhatsApp or email.');
+      return;
+    }
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!auth.currentUser || !file) return;
@@ -719,54 +728,19 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
               {step === 3 && (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
-                    <strong>Secure uploads for administrator verification</strong>
-                    <p className="mt-1">Photos and ID images are compressed and stored in private Firestore records. They are not exposed in the public directory unless you separately choose photo visibility.</p>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+                    <strong>Photograph and identity-document uploads are temporarily disabled.</strong>
+                    <p className="mt-1">Nikah Pakka is staying on the Firebase Spark no-billing plan. You can submit your biodata without files, but your profile will remain pending and will not be publicly listed until an administrator completes the required identity and photo verification through an approved process.</p>
+                    <p className="mt-2 font-semibold">For your safety, do not send Aadhaar, PAN, passport, voter ID or private photographs through WhatsApp, email or public chat.</p>
                   </div>
-
-                  <section className="rounded-xl border border-stone-200 p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-stone-900">
-                      <Camera className="w-4 h-4 text-emerald-800" />
-                      <strong>Candidate photographs ({uploadedPhotos.length}/5)</strong>
-                    </div>
-                    <p className="text-xs text-stone-600">Upload up to five clear candidate photos. JPG, PNG or WEBP, up to 5 MB each. Each photo is compressed before secure storage.</p>
-                    <label className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white cursor-pointer">
-                      <Camera className="w-4 h-4" /> {uploadingPhotos ? 'Uploading photos…' : 'Choose candidate photos'}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploadingPhotos || uploadedPhotos.length >= 5} onChange={handlePhotoUpload} className="sr-only" />
-                    </label>
-                    {uploadedPhotos.map((path, index) => (
-                      <div key={path} className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 p-2 text-xs">
-                        <span className="truncate">Candidate photo {index + 1} · Uploaded securely</span>
-                        <button type="button" onClick={() => void removeUploadedFile(path, 'photo')} className="text-rose-700 font-semibold"><Trash2 className="inline h-3.5 w-3.5" /> Remove</button>
-                      </div>
-                    ))}
-                  </section>
-
-                  <section className="rounded-xl border border-stone-200 p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-stone-900">
-                      <FileCheck className="w-4 h-4 text-emerald-800" />
-                      <strong>Government identity document</strong>
-                    </div>
-                    <p className="text-xs text-stone-600">Accepted options: Aadhaar Card, PAN Card, Passport, Driving Licence, Voter ID, or another valid government-issued identity document. JPG, PNG or WEBP image up to 5 MB.</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <select value={documentType} onChange={(event) => setDocumentType(event.target.value as typeof documentType)} className={inputClass}>
-                        <option>Aadhaar Card</option><option>PAN Card</option><option>Passport</option><option>Driving Licence</option><option>Voter ID</option><option>Other Government ID</option>
-                      </select>
-                      <input value={maskedDocumentId} onChange={(event) => setMaskedDocumentId(event.target.value)} maxLength={32} placeholder="Masked reference only (e.g. XXXX-1234)" className={inputClass} />
-                    </div>
-                    <label className="inline-flex items-center gap-2 rounded-lg bg-stone-800 px-4 py-2 text-xs font-semibold text-white cursor-pointer">
-                      <Lock className="w-4 h-4" /> {uploadingDocument ? 'Uploading ID…' : 'Upload private ID image'}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingDocument || uploadedDocuments.length >= 5} onChange={handleIdentityUpload} className="sr-only" />
-                    </label>
-                    {uploadedDocuments.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 p-2 text-xs">
-                        <span className="truncate">{item.type} · {item.maskedId} · Pending admin review</span>
-                        <button type="button" onClick={() => void removeUploadedFile(item.storagePath, 'document')} className="text-rose-700 font-semibold"><Trash2 className="inline h-3.5 w-3.5" /> Remove</button>
-                      </div>
-                    ))}
-                    <p className="text-[11px] text-rose-700">Never enter or upload your full Aadhaar/PAN number in a text field. Only the masked reference is collected here. The actual document image remains private to the candidate and authorized administrators.</p>
-                  </section>
-
+                  <div className="rounded-xl border border-stone-200 bg-white p-4 text-xs text-stone-700">
+                    <strong>Profile image</strong>
+                    <p className="mt-1">A neutral initials avatar will be used. No new image is uploaded or stored.</p>
+                  </div>
+                  <div className="rounded-xl border border-stone-200 bg-white p-4 text-xs text-stone-700">
+                    <strong>Identity verification</strong>
+                    <p className="mt-1">No identity document is collected by this form while uploads are disabled. An administrator must explain the approved verification process before any document is shared.</p>
+                  </div>
                   <div>
                     <label className={labelClass}>Photo Privacy Preference</label>
                     <div className="space-y-2">
