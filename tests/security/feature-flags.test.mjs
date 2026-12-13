@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import {
   isPhotoUploadEnabled,
   isFirebaseStorageEmulatorMode,
@@ -24,4 +25,16 @@ test("cloud messaging stays disabled until server-backed persistence is availabl
 
 test("cloud account deletion stays disabled unless its backend is explicitly enabled", () => {
   assert.equal(isCloudAccountDeletionEnabled(), false);
+});
+
+
+test("Firestore rules reject new profile-photo and identity-document media writes", () => {
+  const rules = readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8");
+  assert.equal((rules.match(/allow create: if false;/g) || []).length, 2);
+});
+
+test("Firebase Storage rules reject new uploads and overwrites", () => {
+  const rules = readFileSync(new URL("../../storage.rules", import.meta.url), "utf8");
+  assert.match(rules, /allow create, update: if false;/);
+  assert.match(rules, /allow write: if false;/);
 });
