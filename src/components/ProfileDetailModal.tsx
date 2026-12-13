@@ -513,10 +513,10 @@ Profile listed on Nikah Pakka. Identity documents have not been verified through
                 onClose();
                 onStartChat(profile);
               }}
-              className="px-4 py-2 bg-emerald-50 text-emerald-950 border border-emerald-300 hover:bg-emerald-100 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 bg-stone-100 text-stone-700 border border-stone-300 hover:bg-stone-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
               <MessageCircle className="w-4 h-4 text-emerald-800" />
-              <span>Chaperoned Family Chat</span>
+              <span>Family messaging not yet available</span>
             </button>
 
             {/* Send a real request separately from the private saved-profile bookmark. */}
