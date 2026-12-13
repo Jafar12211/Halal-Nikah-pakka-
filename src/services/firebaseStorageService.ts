@@ -8,6 +8,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { isPhotoUploadEnabled } from '../utils/featureFlags';
 
 const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_COMPRESSED_PHOTO_BYTES = 600 * 1024;
@@ -164,6 +165,7 @@ async function compressProfilePhoto(file: File): Promise<{ dataUrl: string; byte
  * below 600 KiB so its Firestore document remains below the 1 MiB limit.
  */
 export async function uploadProfilePhoto(uid: string, file: File): Promise<string> {
+  if (!isPhotoUploadEnabled()) throw new Error('Photo uploads are temporarily disabled while Nikah Pakka remains on the Firebase Spark plan.');
   requireOwner(uid);
   assertImage(file, MAX_PROFILE_PHOTO_BYTES);
 
@@ -236,6 +238,7 @@ export async function uploadGovernmentId(
   file: File,
   documentType: GovernmentDocumentType,
 ): Promise<UploadedIdentityDocument> {
+  if (!isPhotoUploadEnabled()) throw new Error('Identity-document uploads are temporarily disabled while Nikah Pakka remains on the Firebase Spark plan. Please do not send identity documents through WhatsApp or email.');
   requireOwner(uid);
   assertIdentityDocument(file);
   const { dataUrl, byteSize } = await compressIdentityImage(file);
