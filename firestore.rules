@@ -110,11 +110,13 @@ function validUserDocument(item, uid) {
         && get(profilePath).data.photos.hasAny([photoPath]);
     }
 
-    // Government ID images are stored as compressed private Firestore documents
-    // to keep staging on Spark. Only the candidate and authorized admins can read them.
+    // Existing government ID media remains private and readable by its owner/admin.
+    // New media writes are disabled for the Spark-plan public launch.
     match /identityDocuments/{uid}/items/{documentId} {
       allow get, list: if owner(uid) || admin();
-      allow create: if owner(uid)
+      allow create: if false;
+      /* Previous bounded Firestore media-write policy intentionally disabled:
+        owner(uid)
         && request.resource.data.keys().hasAll(['ownerUid', 'dataUrl', 'contentType', 'byteSize', 'documentType', 'createdAt'])
         && request.resource.data.keys().hasOnly(['ownerUid', 'dataUrl', 'contentType', 'byteSize', 'documentType', 'createdAt'])
         && request.resource.data.ownerUid == request.auth.uid
@@ -127,6 +129,7 @@ function validUserDocument(item, uid) {
         && request.resource.data.byteSize <= 614400
         && request.resource.data.documentType in ['aadhaar', 'pan', 'passport', 'voter_id', 'driving_license', 'other']
         && request.resource.data.createdAt == request.time;
+      */
       allow update: if false;
       allow delete: if owner(uid) || admin();
     }
@@ -134,7 +137,9 @@ function validUserDocument(item, uid) {
     match /profilePhotos/{uid}/items/{photoId} {
       allow get: if owner(uid) || admin() || approvedPhotoVisible(uid, photoId);
       allow list: if owner(uid) || admin();
-      allow create: if owner(uid)
+      allow create: if false;
+      /* Previous bounded Firestore media-write policy intentionally disabled:
+        owner(uid)
         && request.resource.data.keys().hasAll(['ownerUid', 'dataUrl', 'contentType', 'byteSize', 'createdAt'])
         && request.resource.data.keys().hasOnly(['ownerUid', 'dataUrl', 'contentType', 'byteSize', 'createdAt'])
         && request.resource.data.ownerUid == request.auth.uid
@@ -146,6 +151,7 @@ function validUserDocument(item, uid) {
         && request.resource.data.byteSize > 0
         && request.resource.data.byteSize <= 614400
         && request.resource.data.createdAt == request.time;
+      */
       allow update: if false;
       allow delete: if owner(uid) || admin();
     }
