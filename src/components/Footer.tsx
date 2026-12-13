@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, UserRound, Mail, Phone } from 'lucide-react';
 
 interface FooterProps {
   onOpenRegister: () => void;
@@ -32,44 +32,53 @@ export const Footer: React.FC<FooterProps> = ({ onOpenRegister, onOpenShare }) =
           <div className="md:col-span-3 space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">Community Links</h4>
             <ul className="space-y-1.5 text-xs text-stone-400">
-              <li>
-                <a href="#home" className="hover:text-white transition-colors">Home</a>
-              </li>
-              <li>
-                <a href="#matches-section" className="hover:text-white transition-colors">Browse Approved Profiles</a>
-              </li>
-              <li>
-                <a href="#mission-section" className="hover:text-white transition-colors">Why Nikah Pakka</a>
-              </li>
-              <li>
-                <a href="#duas-section" className="hover:text-white transition-colors">Du'as for Marriage</a>
-              </li>
+              <li><a href="#home" className="hover:text-white transition-colors">Home</a></li>
+              <li><a href="#matches-section" className="hover:text-white transition-colors">Browse Approved Profiles</a></li>
+              <li><a href="#mission-section" className="hover:text-white transition-colors">Why Nikah Pakka</a></li>
+              <li><a href="#duas-section" className="hover:text-white transition-colors">Du'as for Marriage</a></li>
             </ul>
           </div>
 
-          {/* Quick Actions & Official Link */}
+          {/* Quick Actions */}
           <div className="md:col-span-4 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">Direct Registration</h4>
             <p className="text-xs text-stone-400 leading-relaxed">
               Register yourself or help your unmarried sibling/relative register with their consent.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                onClick={onOpenRegister}
-                className="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors"
-              >
+              <button onClick={onOpenRegister} className="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors">
                 Register Candidate
               </button>
-              <button
-                onClick={onOpenShare}
-                className="px-3.5 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium rounded-lg transition-colors"
-              >
+              <button onClick={onOpenShare} className="px-3.5 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium rounded-lg transition-colors">
                 Share with Friends
               </button>
             </div>
-
           </div>
         </div>
+
+        {/* Public owner and administration contact */}
+        <section aria-labelledby="owner-contact-heading" className="py-8 border-b border-stone-800">
+          <div className="max-w-3xl mx-auto rounded-2xl border border-amber-500/25 bg-stone-900/70 p-5 sm:p-6">
+            <div className="flex items-center gap-2 text-amber-300">
+              <UserRound className="w-4 h-4" aria-hidden="true" />
+              <h2 id="owner-contact-heading" className="text-xs font-bold uppercase tracking-[0.16em]">
+                Website Owner &amp; Administration Contact
+              </h2>
+            </div>
+            <p className="mt-3 text-lg sm:text-xl font-semibold text-white">Mohammed Imam Jafar</p>
+            <p className="mt-1 text-xs text-stone-400">Owner &amp; Administrator · Nikah Pakka</p>
+            <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-6 text-sm">
+              <a href="mailto:jafarmd0007@gmail.com" className="inline-flex min-h-11 items-center gap-2 text-stone-200 hover:text-amber-300 transition-colors break-all">
+                <Mail className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                jafarmd0007@gmail.com
+              </a>
+              <a href="tel:+917036368857" className="inline-flex min-h-11 items-center gap-2 text-stone-200 hover:text-amber-300 transition-colors">
+                <Phone className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                +91 70363 68857
+              </a>
+            </div>
+          </div>
+        </section>
 
         {/* Quiet Bottom Strip */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
