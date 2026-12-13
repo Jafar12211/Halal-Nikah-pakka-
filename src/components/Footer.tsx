@@ -62,7 +62,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenRegister, onOpenShare }) =
             <div className="flex items-center gap-2 text-amber-300">
               <UserRound className="w-4 h-4" aria-hidden="true" />
               <h2 id="owner-contact-heading" className="text-xs font-bold uppercase tracking-[0.16em]">
-                Website Owner &amp; Administration Contact
+                Contact Us
               </h2>
             </div>
             <p className="mt-3 text-lg sm:text-xl font-semibold text-white">Mohammed Imam Jafar</p>
@@ -70,11 +70,21 @@ export const Footer: React.FC<FooterProps> = ({ onOpenRegister, onOpenShare }) =
             <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-6 text-sm">
               <a href="mailto:jafarmd0007@gmail.com" className="inline-flex min-h-11 items-center gap-2 text-stone-200 hover:text-amber-300 transition-colors break-all">
                 <Mail className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
-                jafarmd0007@gmail.com
+                Email: jafarmd0007@gmail.com
               </a>
               <a href="tel:+917036368857" className="inline-flex min-h-11 items-center gap-2 text-stone-200 hover:text-amber-300 transition-colors">
                 <Phone className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
-                +91 70363 68857
+                Call: +91 70363 68857
+              </a>
+              <a
+                href="https://wa.me/917036368857?text=Assalamu%20Alaikum%2C%20I%20am%20contacting%20you%20through%20Nikah%20Pakka."
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Contact Nikah Pakka administration on WhatsApp"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white hover:bg-emerald-700 transition-colors"
+              >
+                <span aria-hidden="true">☘</span>
+                Chat on WhatsApp
               </a>
             </div>
           </div>
