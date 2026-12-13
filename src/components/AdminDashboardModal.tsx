@@ -1168,7 +1168,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     <span>Reject Profile</span>
                   </button>
 
+                {(!selectedProfile.photos?.length || !selectedProfile.documents?.length || !selectedProfile.documents.every((document) => document.verified)) && (
+                  <p className="w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                    Approval is locked until at least one candidate photograph is available and every submitted identity document has been securely previewed and marked verified. Media uploads are currently disabled on the Spark plan.
+                  </p>
+                )}
                   <button
+                    disabled={!selectedProfile.photos?.length || !selectedProfile.documents?.length || !selectedProfile.documents.every((document) => document.verified)}
                     onClick={() =>
                       handleUpdateStatus(
                         selectedProfile.id,
@@ -1176,7 +1182,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                         actionNotes || 'Approved by Admin based on verified candidate photograph and valid government identity proof.'
                       )
                     }
-                    className="px-5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-2"
+                    className="px-5 py-2 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4 text-amber-300" />
                     <span>Approve Profile (Photo & ID Verified)</span>
