@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy-production-hosting:
-    name: Build and deploy Hosting and Firestore rules
+    name: Build and deploy Firebase Hosting only
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
@@ -77,13 +77,5 @@ jobs:
       - name: Build production website
         run: npm run build
 
-      - name: Install trusted migration dependencies
-        run: npm ci --prefix functions --no-audit --no-fund
-
-      - name: Migrate locked previews and existing membership expiry timestamps
-        env:
-          GOOGLE_CLOUD_PROJECT: nikah-pakka
-        run: node functions/scripts/migrate-approved-public-profiles.cjs
-
-      - name: Deploy Firebase Hosting and Firestore security rules
-        run: npx --yes firebase-tools@15.35.0 deploy --only hosting,firestore:rules --project nikah-pakka --non-interactive
+      - name: Deploy Firebase Hosting only
+        run: npx --yes firebase-tools@15.35.0 deploy --only hosting --project nikah-pakka --non-interactive
