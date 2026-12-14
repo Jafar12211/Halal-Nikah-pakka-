@@ -45,6 +45,7 @@ export interface UserProfile {
   id: string;
   userId: string;
   candidateName: string;
+  candidatePhone?: string;
   candidateConsentConfirmed?: boolean;
   candidateConsentAt?: string;
   gender: 'groom' | 'bride';
