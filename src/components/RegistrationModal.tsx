@@ -24,6 +24,7 @@ type RegistrationForm = {
   registeredBy: RegisteredByRole;
   registrantName: string;
   candidateName: string;
+  candidatePhone: string;
   gender: 'bride' | 'groom';
   age: string;
   height: string;
@@ -56,6 +57,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     registeredBy: 'parent',
     registrantName: '',
     candidateName: '',
+    candidatePhone: '',
     gender: 'bride',
     age: '',
     height: '',
@@ -99,6 +101,10 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
       const age = Number(formData.age);
       if (!formData.age || !Number.isInteger(age) || age < 18 || age > 75) {
         nextErrors.age = 'Age must be between 18 and 75.';
+      }
+
+      if (formData.candidatePhone.trim() && !/^[+0-9\s()-]{8,20}$/.test(formData.candidatePhone.trim())) {
+        nextErrors.candidatePhone = 'Enter a valid candidate mobile number.';
       }
 
       if (!formData.city.trim()) {
@@ -174,6 +180,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
           formData.guardianName.trim() ||
           formData.candidateName.trim(),
         candidateName: formData.candidateName.trim(),
+        candidatePhone: formData.candidatePhone.trim(),
         candidateConsentConfirmed: formData.consentConfirmed,
         candidateConsentAt: new Date().toISOString(),
         gender: formData.gender,
@@ -356,6 +363,20 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     {errors.candidateName && (
                       <p className="text-[11px] text-rose-600 mt-1">{errors.candidateName}</p>
                     )}
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Candidate Mobile / WhatsApp (Optional)</label>
+                    <input
+                      type="tel"
+                      value={formData.candidatePhone}
+                      onChange={(e) => updateField('candidatePhone', e.target.value)}
+                      placeholder="Candidate's own contact number"
+                      className={inputClass}
+                      autoComplete="tel"
+                    />
+                    {errors.candidatePhone && <p className="text-[11px] text-rose-600 mt-1">{errors.candidatePhone}</p>}
+                    <p className="text-[10px] text-stone-500 mt-1">Private: visible only to the candidate and authorized Nikah Pakka administrators.</p>
                   </div>
 
                   <div>
