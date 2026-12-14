@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { onAuthStateChanged, getIdTokenResult } from 'firebase/auth';
+import { authReady } from './services/firebase';
 
 import { HeroSection } from './components/HeroSection';
 import { MissionBanner } from './components/MissionBanner';
@@ -113,9 +114,15 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const t = translations[language];
 
-  // Firebase authentication listener
+  // Firebase authentication listener. Wait until session-only auth persistence
+  // has been initialized so a fresh visitor never inherits another person's login.
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    let active = true;
+    let unsubscribe = () => {};
+
+    void authReady.then(() => {
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
         setCurrentUser(null);
         setMyProfile(null);
@@ -183,7 +190,8 @@ export default function App() {
               // New accounts should land directly in the complete biodata
               // onboarding flow instead of appearing signed in with an empty profile.
               setIsRegisterOpen(true);
-              setActiveTab('profile');
+              // Keep the public landing page visible underneath first-time onboarding.
+              setActiveTab('home');
             }
           }
         } catch (profileError) {
@@ -197,9 +205,19 @@ export default function App() {
       } finally {
         setAuthLoading(false);
       }
+      });
+    }).catch((error) => {
+      console.error('Could not initialize a private browser session:', error);
+      setCurrentUser(null);
+      setMyProfile(null);
+      setActiveTab('home');
+      setAuthLoading(false);
     });
 
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Save language preference and synchronize document attributes for RTL support
