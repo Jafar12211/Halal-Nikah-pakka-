@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { initializeFirestore, memoryLocalCache, connectFirestoreEmulator } from 'firebase/firestore';
-import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { getAuth, setPersistence, browserSessionPersistence, signOut, connectAuthEmulator } from 'firebase/auth';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -15,6 +15,16 @@ export const db = initializeFirestore(app, {
 });
 
 export const auth = getAuth(app);
+
+// Scope sign-in to this browser tab. Clear any previously persisted login once
+// after this upgrade so a new visitor cannot inherit the previous visitor's account.
+export const authReady = setPersistence(auth, browserSessionPersistence).then(async () => {
+  const sessionMarker = 'nikah_pakka_private_session_v1';
+  if (!sessionStorage.getItem(sessionMarker)) {
+    await signOut(auth);
+    sessionStorage.setItem(sessionMarker, 'initialized');
+  }
+});
 export const storage = getStorage(app);
 export const functions = getFunctions(app, 'us-central1');
 
