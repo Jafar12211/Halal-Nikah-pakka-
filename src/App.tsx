@@ -34,7 +34,7 @@ import {
 
 import { FilterState, MatrimonyProfile } from './types/matrimony';
 
-import { auth, db } from './services/firebase';
+import { auth, db, authReady } from './services/firebase';
 
 import {
   logoutFirebaseUser,
@@ -108,14 +108,20 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const t = translations[language];
 
-  // Firebase authentication listener
+  // Wait for private tab-session persistence before reading the signed-in user.
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    let active = true;
+    let unsubscribe = () => {};
+
+    void authReady.then(() => {
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
         setCurrentUser(null);
         setMyProfile(null);
         setProfiles([]);
         setSelectedProfile(null);
+        setActiveTab('home');
         setAuthLoading(false);
         return;
       }
@@ -174,9 +180,21 @@ export default function App() {
       } finally {
         setAuthLoading(false);
       }
+      });
+    }).catch((error) => {
+      console.error('Could not initialize a private browser session:', error);
+      setCurrentUser(null);
+      setMyProfile(null);
+      setProfiles([]);
+      setSelectedProfile(null);
+      setActiveTab('home');
+      setAuthLoading(false);
     });
 
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Save language preference and synchronize document attributes for RTL support
