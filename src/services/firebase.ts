@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { initializeFirestore, memoryLocalCache, connectFirestoreEmulator } from 'firebase/firestore';
-import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { getAuth, setPersistence, browserSessionPersistence, signOut, connectAuthEmulator } from 'firebase/auth';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -15,6 +15,18 @@ export const db = initializeFirestore(app, {
 });
 
 export const auth = getAuth(app);
+
+// Keep authentication scoped to this browser tab/session rather than persisting
+// a previous visitor's account across fresh visits. The one-time session marker
+// clears any pre-existing local-persistence login after this upgrade; reloads
+// within the same tab keep the current user's session.
+export const authReady = setPersistence(auth, browserSessionPersistence).then(async () => {
+  const sessionMarker = 'nikah_pakka_private_session_v1';
+  if (!sessionStorage.getItem(sessionMarker)) {
+    await signOut(auth);
+    sessionStorage.setItem(sessionMarker, 'initialized');
+  }
+});
 export const storage = getStorage(app);
 export const functions = getFunctions(app, 'us-central1');
 
