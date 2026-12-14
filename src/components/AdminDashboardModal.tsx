@@ -1009,6 +1009,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       <p className="font-bold text-stone-900 text-xs">{selectedProfile.district} ({selectedProfile.mandalCity})</p>
                     </div>
                     <div>
+                      <span className="text-stone-500 font-medium block">Candidate Mobile / WhatsApp:</span>
+                      <p className="font-mono font-bold text-emerald-800 text-xs">{selectedProfile.candidatePhone || 'Not provided'}</p>
+                    </div>
+                    <div>
                       <span className="text-stone-500 font-medium block">Guardian (Wali) Verification:</span>
                       <p className="font-semibold text-stone-900 text-xs">
                         {selectedProfile.guardianWaliContact.name} ({selectedProfile.guardianWaliContact.relationship})
