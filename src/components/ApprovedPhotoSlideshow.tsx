@@ -6,6 +6,10 @@ import { getStorageFileBlob } from '../services/firebaseStorageService';
 interface ApprovedPhotoPreview {
   id: string;
   photoPath?: string;
+  gender: 'bride' | 'groom';
+  ageBand: string;
+  district: string;
+  maritalStatus: string;
 }
 
 interface ApprovedPhotoSlideshowProps {
@@ -137,7 +141,7 @@ export const ApprovedPhotoSlideshow: React.FC<ApprovedPhotoSlideshowProps> = ({
                   {isTelugu ? 'ధృవీకరించిన కమ్యూనిటీ ఫోటో' : 'Verified community photo'}
                 </p>
                 <p className="mt-1 text-xs text-white/90">
-                  {isTelugu ? 'పూర్తి వివరాలు ప్రదర్శించబడవు' : 'No profile details are displayed'}
+                  {isTelugu ? `${photoPreviews[activeIndex]?.gender === 'bride' ? 'వధువు' : 'వరుడు'} · ${photoPreviews[activeIndex]?.ageBand} · ${photoPreviews[activeIndex]?.district} · ${photoPreviews[activeIndex]?.maritalStatus}` : `${photoPreviews[activeIndex]?.gender === 'bride' ? 'Bride' : 'Groom'} · ${photoPreviews[activeIndex]?.ageBand} · ${photoPreviews[activeIndex]?.district} · ${photoPreviews[activeIndex]?.maritalStatus}`}
                 </p>
               </div>
               {photoPreviews.length > 1 && (

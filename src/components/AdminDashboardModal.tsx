@@ -877,8 +877,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                             <span>Public Privacy Preference: </span>
                             <strong>
                               {selectedProfile.photoPrivacy === 'blurred_until_request'
-                                ? 'Blurred for public (Admin has unrestricted view for validation)'
-                                : 'Visible to logged-in members'}
+                                ? 'Private — not displayed on public homepage'
+                                : 'Public homepage display consent given'}
                             </strong>
                           </div>
                         </div>
