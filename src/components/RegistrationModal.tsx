@@ -705,8 +705,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                         <p className="text-[11px] mt-1">Only you and authorized administrators can access these photos.</p>
                       </button>
                       <button type="button" onClick={() => updateField('photoPrivacy', 'visible')} className={`w-full p-3 rounded-lg border text-left text-xs ${formData.photoPrivacy === 'visible' ? 'bg-emerald-50 border-emerald-600 text-emerald-900' : 'bg-white border-stone-300 text-stone-600'}`}>
-                        <strong>Visible to approved members</strong>
-                        <p className="text-[11px] mt-1">Photos may be shown only after the profile is approved and visibility is permitted by the selected privacy setting.</p>
+                        <strong>Public homepage photo consent — optional</strong>
+                        <p className="text-[11px] mt-1">I explicitly agree that, after administrator approval, my candidate photograph may appear in the public Nikah Pakka homepage slideshow. Visitors may see only my photo and limited basic details (bride/groom, age range, district and marital status). My name, full biodata, phone number and family details will not be shown. Paid membership is required to view full biodata.</p>
                       </button>
                     </div>
                   </div>
