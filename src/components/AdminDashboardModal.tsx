@@ -29,7 +29,6 @@ import { UserProfile, AuditLog, UserAccount, ValidGovtDocType } from '../types/d
 
 import { fetchAllRegistrations, fetchAdminAuditLogs, updateProfileApprovalStatusFirestore, verifyGovernmentDocumentFirestore } from '../services/firestoreService';
 import { getStorageFileBlob } from '../services/firebaseStorageService';
-import { VALID_GOVT_DOC_TYPES } from '../utils/matrimony';
 import { isAdminUser } from '../utils/admin';
 import { PaymentRequestsAdminPanel } from './PaymentRequestsAdminPanel';
 import { AdminCandidateFullDetails } from './AdminCandidateFullDetails';
@@ -172,7 +171,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       customNote ||
       actionNotes ||
       (status === 'approved'
-        ? 'Profile approved based on verified candidate photo and valid identity document.'
+        ? 'Profile approved after administrator review of the candidate photograph and profile details.'
         : status === 'rejected'
         ? selectedRejectionReason
         : 'Profile suspended by admin.');
@@ -183,32 +182,19 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       return;
     }
 
-    // Never approve a candidate when the required evidence is absent.
+    // Approval requires an adult candidate and at least one securely stored profile photo.
+    // Government identity documents are not collected or required for this workflow.
     if (status === 'approved') {
       const hasPhoto =
         Array.isArray(profileToUpdate.photos) &&
         profileToUpdate.photos.some((photo) => typeof photo === 'string' && photo.startsWith(`profilePhotos/${profileToUpdate.userId}/`));
-      const hasValidDocument =
-        Array.isArray(profileToUpdate.documents) &&
-        profileToUpdate.documents.some((document) =>
-          VALID_GOVT_DOC_TYPES.includes(document.type) &&
-          typeof document.storagePath === 'string' &&
-          document.storagePath.startsWith(`identityDocuments/${profileToUpdate.userId}/`) &&
-          document.verified === true &&
-          document.isRestricted === true &&
-          Boolean(document.fileName) &&
-          Boolean(document.maskedId)
-        );
       const isAdult = Number.isInteger(profileToUpdate.age) && profileToUpdate.age >= 18 && profileToUpdate.age <= 100;
-      if (!isAdult || !hasPhoto || !hasValidDocument) {
+      if (!isAdult || !hasPhoto) {
         const missing = [
           !isAdult ? 'valid adult age (18+)' : '',
-          !hasPhoto ? 'candidate photograph' : '',
-          !hasValidDocument ? 'accepted government ID that has been opened in the secure preview and explicitly verified by the administrator' : '',
+          !hasPhoto ? 'at least one candidate photograph' : '',
         ].filter(Boolean);
-        setErrorMessage(
-          `Approval blocked: ${missing.join(' and ')}. To verify an ID, open Inspect Candidate & Proof, load its secure preview, check that the document is clear and matches the candidate biodata, then select Verify document before approving.`
-        );
+        setErrorMessage(`Approval blocked: ${missing.join(' and ')}. Government ID documents are not required.`);
         return;
       }
     }
@@ -264,9 +250,6 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     'Candidate photo is unclear, low resolution, or face not recognizable',
     'Photograph does not meet Islamic modesty / decent attire standards',
     'Suspected duplicate account, stock photo, or celebrity image',
-    'Invalid, expired, or unreadable Government ID document',
-    'Government ID document name does not match candidate biodata name',
-    'Document uploaded is not an accepted ID (only Aadhaar, PAN, Passport, Driving Licence are valid)',
     'Guardian / Wali contact details unreachable or unverified',
     'Incomplete biodata particulars or misleading information',
   ];
@@ -288,7 +271,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 </span>
               </h2>
               <p className="text-xs text-stone-300">
-                Full authority to Approve or Reject candidate profiles based on Photo Clarity and Valid Government ID Proof
+                Review candidate biodata and photographs. Government ID documents are not collected or required.
               </p>
             </div>
           </div>
