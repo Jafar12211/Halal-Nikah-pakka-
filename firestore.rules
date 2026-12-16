@@ -206,8 +206,6 @@ function validUserDocument(item, uid) {
             && resource.data.age >= 18
             && resource.data.photos is list
             && resource.data.photos.size() > 0
-            && resource.data.documents is list
-            && resource.data.documents.size() > 0
           ))
       );
       allow delete: if owner(uid) || admin();
