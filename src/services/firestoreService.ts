@@ -35,7 +35,6 @@ import { httpsCallable } from 'firebase/functions';
 import type { AuditLog, InterestRequest, InterestRequestLists, UserAccount, UserProfile } from '../types/database';
 
 const deleteAccountCallable = httpsCallable(functions, 'deleteOwnAccount');
-import { VALID_GOVT_DOC_TYPES } from '../utils/matrimony';
 
 // --------------------------------------------------
 // REMOVE UNDEFINED VALUES RECURSIVELY
@@ -399,23 +398,10 @@ export async function updateProfileApprovalStatusFirestore(
     const hasCandidatePhoto =
       Array.isArray(data.photos) &&
       data.photos.some((photo: unknown) => typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`));
-    const hasVerifiedGovernmentId =
-      Array.isArray(data.documents) &&
-      data.documents.some((document: any) =>
-        VALID_GOVT_DOC_TYPES.includes(document?.type) &&
-        typeof document?.storagePath === 'string' &&
-        document.storagePath.startsWith(`identityDocuments/${userId}/`) &&
-        document?.verified === true &&
-        document?.isRestricted === true &&
-        typeof document?.fileName === 'string' &&
-        document.fileName.trim().length > 0 &&
-        typeof document?.maskedId === 'string' &&
-        document.maskedId.trim().length > 0
-      );
 
-    if (!hasAdultAge || !hasCandidatePhoto || !hasVerifiedGovernmentId) {
+    if (!hasAdultAge || !hasCandidatePhoto) {
       throw new Error(
-        'Approval blocked. The candidate must be 18+, have a privately stored profile photograph, and have an accepted government ID file in private storage that an administrator has actually reviewed.'
+        'Approval blocked. The candidate must be 18+ and have at least one securely stored profile photograph. Government ID documents are not required.'
       );
     }
   }
