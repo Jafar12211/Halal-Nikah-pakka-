@@ -212,6 +212,50 @@ test("An administrator can approve an adult profile with photos and no governmen
   );
 });
 
+test("An administrator can approve a profile even when it has no photos, is missing optional fields, and has legacy document metadata", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member-no-photo"), {
+      userId: "member-no-photo",
+      candidateName: "Incomplete Legacy Profile",
+      age: 25,
+      candidateConsentConfirmed: true,
+      candidateConsentAt: "2026-11-09T00:00:00.000Z",
+      gender: "groom",
+      maritalStatus: "Never Married",
+      documents: [{ legacyField: "old-format" }],
+      approvalStatus: "pending",
+      isVerified: false
+    });
+  });
+
+  const adminDb = testEnv.authenticatedContext(
+    "admin1",
+    { admin: true, email: "admin@example.com" }
+  ).firestore();
+
+  await assertSucceeds(
+    updateDoc(doc(adminDb, "registrations/member-no-photo"), {
+      approvalStatus: "approved",
+      approvalNotes: "Reviewed by administrator.",
+      updatedAt: serverTimestamp(),
+      isVerified: true
+    })
+  );
+});
+
+test("A non-administrator cannot approve any profile", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), validRegistration("member1"));
+  });
+  const memberDb = testEnv.authenticatedContext("member2").firestore();
+  await assertFails(updateDoc(doc(memberDb, "registrations/member1"), {
+    approvalStatus: "approved",
+    isVerified: true,
+    approvalNotes: "",
+    updatedAt: serverTimestamp()
+  }));
+});
+
 test("An administrator can verify a government ID", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(
