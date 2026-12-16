@@ -187,6 +187,31 @@ test("A member cannot add unapproved fields to identity-document metadata", asyn
   );
 });
 
+
+test("An administrator can approve an adult profile with photos and no government ID documents", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      photos: ["profilePhotos/member1/photo-1.webp"],
+      documents: []
+    });
+  });
+
+  const adminDb = testEnv.authenticatedContext(
+    "admin1",
+    { admin: true, email: "admin@example.com" }
+  ).firestore();
+
+  await assertSucceeds(
+    updateDoc(doc(adminDb, "registrations/member1"), {
+      approvalStatus: "approved",
+      approvalNotes: "Photograph and profile reviewed by administrator.",
+      updatedAt: serverTimestamp(),
+      isVerified: true
+    })
+  );
+});
+
 test("An administrator can verify a government ID", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(
