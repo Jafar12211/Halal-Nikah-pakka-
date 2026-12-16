@@ -66,6 +66,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [isUpdating, setIsUpdating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [documentPreviewUrls, setDocumentPreviewUrls] = useState<Record<string, string>>({});
+  const [photoPreviewUrls, setPhotoPreviewUrls] = useState<Record<string, string>>({});
   const [documentActionBusy, setDocumentActionBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -101,6 +102,33 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       cancelled = true;
     };
   }, [isOpen, currentUser?.id, currentUser?.role]);
+
+  useEffect(() => {
+    if (!isOpen || !isAdminUser(currentUser) || profiles.length === 0) return undefined;
+
+    let cancelled = false;
+    const objectUrls: string[] = [];
+    const photoPaths = [...new Set(profiles.flatMap((profile) =>
+      Array.isArray(profile.photos) ? profile.photos.filter((path): path is string => typeof path === 'string' && path.startsWith(`profilePhotos/${profile.userId}/`)) : []
+    ))];
+
+    void Promise.all(photoPaths.map(async (photoPath) => {
+      try {
+        const blob = await getStorageFileBlob(photoPath);
+        if (cancelled) return;
+        const objectUrl = URL.createObjectURL(blob);
+        objectUrls.push(objectUrl);
+        setPhotoPreviewUrls((previous) => ({ ...previous, [photoPath]: objectUrl }));
+      } catch (error) {
+        console.error('Admin candidate photo could not be loaded:', photoPath, error);
+      }
+    }));
+
+    return () => {
+      cancelled = true;
+      objectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
+    };
+  }, [isOpen, currentUser?.id, currentUser?.role, profiles]);
 
   if (!isOpen || !isAdminUser(currentUser)) return null;
 
@@ -545,7 +573,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                             {hasPhotos ? (
                               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border-2 border-emerald-700/40 shadow-xs relative bg-stone-900">
                                 <img
-                                  src={p.photos[0]}
+                                  src={photoPreviewUrls[p.photos[0]] || ''}
                                   alt={p.candidateName}
                                   className="w-full h-full object-cover"
                                 />
@@ -833,16 +861,16 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       <div className="flex flex-col sm:flex-row gap-4 items-start">
                         <div className="w-full sm:w-56 h-56 rounded-xl overflow-hidden border-2 border-emerald-800/40 bg-stone-900 relative shadow-sm shrink-0">
                           <img
-                            src={documentPreviewUrls[selectedProfile.photos[selectedPhotoIndex] || selectedProfile.photos[0]] || ''}
+                            src={photoPreviewUrls[selectedProfile.photos[selectedPhotoIndex] || selectedProfile.photos[0]] || ''}
                             alt="Candidate high-res inspection"
                             className="w-full h-full object-cover"
                           />
-                          {!documentPreviewUrls[selectedProfile.photos[selectedPhotoIndex] || selectedProfile.photos[0]] && (
+                          {!photoPreviewUrls[selectedProfile.photos[selectedPhotoIndex] || selectedProfile.photos[0]] && (
                             <button type="button" onClick={async () => {
                               const photoPath = selectedProfile.photos[selectedPhotoIndex] || selectedProfile.photos[0];
                               try {
                                 const blob = await getStorageFileBlob(photoPath);
-                                setDocumentPreviewUrls((old) => ({ ...old, [photoPath]: URL.createObjectURL(blob) }));
+                                setPhotoPreviewUrls((old) => ({ ...old, [photoPath]: URL.createObjectURL(blob) }));
                               } catch (error) {
                                 setErrorMessage(error instanceof Error ? error.message : 'Could not load private candidate photo.');
                               }
@@ -893,7 +921,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               type="button"
                               onClick={async () => {
                                 setSelectedPhotoIndex(idx);
-                                if (!documentPreviewUrls[picUrl]) {
+                                if (!photoPreviewUrls[picUrl]) {
                                   try {
                                     const blob = await getStorageFileBlob(picUrl);
                                     setDocumentPreviewUrls((old) => ({ ...old, [picUrl]: URL.createObjectURL(blob) }));
@@ -909,7 +937,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               }`}
                             >
                               <img
-                                src={documentPreviewUrls[picUrl] || ''}
+                                src={photoPreviewUrls[picUrl] || ''}
                                 alt={`Candidate thumbnail ${idx + 1}`}
                                 className="w-12 h-12 object-cover"
                               />
