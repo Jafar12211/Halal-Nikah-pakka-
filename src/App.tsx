@@ -7,6 +7,7 @@ import { MissionBanner } from './components/MissionBanner';
 import { MembershipPlans } from './components/MembershipPlans';
 import { ProfilesList } from './components/ProfilesList';
 import { LockedProfilesList } from './components/LockedProfilesList';
+import { ApprovedPhotoSlideshow } from './components/ApprovedPhotoSlideshow';
 import { ProfileDetailModal } from './components/ProfileDetailModal';
 import { RegistrationModal } from './components/RegistrationModal';
 import { AuthModal } from './components/AuthModal';
@@ -352,6 +353,26 @@ export default function App() {
   // receive only the separately stored minimal preview documents.
   const refreshProfiles = async () => {
     try {
+      // The homepage slideshow reads only sanitized preview records. This is
+      // separate from full biodata and remains available to signed-out visitors.
+      const previewsQuery = query(
+        collection(db, 'profilePreviews'),
+        where('approvalStatus', '==', 'approved'),
+        where('isVerified', '==', true)
+      );
+      const previewSnapshot = await getDocs(previewsQuery);
+      setProfilePreviews(previewSnapshot.docs.map((entry) => {
+        const data = entry.data();
+        return {
+          id: entry.id,
+          gender: data.gender === 'bride' ? 'bride' : 'groom',
+          ageBand: typeof data.ageBand === 'string' ? data.ageBand : '18+',
+          district: typeof data.district === 'string' ? data.district : 'Godavari region',
+          maritalStatus: typeof data.maritalStatus === 'string' ? data.maritalStatus : 'Not specified',
+          ...(typeof data.photoPath === 'string' ? { photoPath: data.photoPath } : {}),
+        };
+      }));
+
       if (currentUser && (isAdminUser(currentUser) || hasActiveMembership)) {
         const profilesQuery = query(
           collection(db, 'publicProfiles'),
@@ -364,26 +385,8 @@ export default function App() {
           return { ...data, id: profileDoc.id, userId: profileDoc.id };
         });
         setProfiles(loadedProfiles);
-        setProfilePreviews([]);
       } else {
         setProfiles([]);
-        const previewsQuery = query(
-          collection(db, 'profilePreviews'),
-          where('approvalStatus', '==', 'approved'),
-          where('isVerified', '==', true)
-        );
-        const snapshot = await getDocs(previewsQuery);
-        setProfilePreviews(snapshot.docs.map((entry) => {
-          const data = entry.data();
-          return {
-            id: entry.id,
-            gender: data.gender === 'bride' ? 'bride' : 'groom',
-            ageBand: typeof data.ageBand === 'string' ? data.ageBand : '18+',
-            district: typeof data.district === 'string' ? data.district : 'Godavari region',
-            maritalStatus: typeof data.maritalStatus === 'string' ? data.maritalStatus : 'Not specified',
-            ...(typeof data.photoPath === 'string' ? { photoPath: data.photoPath } : {}),
-          };
-        }));
       }
     } catch (error) {
       console.error('Failed to load profile directory:', error);
@@ -826,21 +829,7 @@ export default function App() {
             <MembershipPlans />
 
             <div id="matches-section">
-              {(isAdminUser(currentUser) || hasActiveMembership) ? <ProfilesList
-                profiles={filteredProfiles}
-                filters={filters}
-                setFilters={setFilters}
-                onSelectProfile={setSelectedProfile}
-                onExpressInterest={handleExpressInterest}
-                userInterests={userInterests}
-                language={language}
-                onStartChat={handleStartChatWithProfile}
-              /> : <LockedProfilesList
-                previews={profilePreviews}
-                language={language}
-                onSignIn={!currentUser ? () => setIsAuthOpen(true) : undefined}
-                onViewPlans={() => { setActiveTab('home'); window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
-              />}
+              <ApprovedPhotoSlideshow previews={profilePreviews} language={language} />
             </div>
 
             <div id="faqs-section">
