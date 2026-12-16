@@ -393,18 +393,13 @@ export async function updateProfileApprovalStatusFirestore(
     );
   }
 
-  if (status === 'approved') {
-    const hasAdultAge = Number.isInteger(data.age) && data.age >= 18 && data.age <= 100;
-    const hasCandidatePhoto =
-      Array.isArray(data.photos) &&
-      data.photos.some((photo: unknown) => typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`));
-
-    if (!hasAdultAge || !hasCandidatePhoto) {
-      throw new Error(
-        'Approval blocked. The candidate must be 18+ and have at least one securely stored profile photograph. Government ID documents are not required.'
-      );
-    }
-  }
+  // Administrators may approve any submitted registration. Public discovery
+  // remains restricted to adult profiles with valid public-facing fields.
+  const age = Number(data.age);
+  const canPublishPublicProfile =
+    Number.isInteger(age) && age >= 18 && age <= 100
+    && ['bride', 'groom'].includes(data.gender)
+    && ['Never Married', 'Divorced', 'Widowed'].includes(data.maritalStatus);
 
   // Keep approval and publishing changes together.
   const batch = writeBatch(db);
@@ -416,7 +411,7 @@ export async function updateProfileApprovalStatusFirestore(
     updatedAt: serverTimestamp(),
   });
 
-  if (status === 'approved') {
+  if (status === 'approved' && canPublishPublicProfile) {
     // Publish only the fields needed for the candidate listing.
     // Private guardian and identity-document information is excluded.
     const publicProfile = removeUndefined({
@@ -426,7 +421,14 @@ export async function updateProfileApprovalStatusFirestore(
       age: data.age || 0,
       height: data.height || '',
       maritalStatus: data.maritalStatus || '',
-      religion: data.religion || {},
+      religion: {
+        ...(typeof data.religion?.sect === 'string' ? { sect: data.religion.sect } : {}),
+        ...(typeof data.religion?.salah === 'string' ? { salah: data.religion.salah } : {}),
+        ...(typeof data.religion?.hijabOrBeard === 'string' ? { hijabOrBeard: data.religion.hijabOrBeard } : {}),
+        ...(typeof data.religion?.quranRecitation === 'string' ? { quranRecitation: data.religion.quranRecitation } : {}),
+        ...(typeof data.religion?.fastingRamadan === 'string' ? { fastingRamadan: data.religion.fastingRamadan } : {}),
+        ...(typeof data.religion?.halalDiet === 'string' ? { halalDiet: data.religion.halalDiet } : {}),
+      },
       education: data.education || '',
       profession: data.profession || '',
       employedIn: data.employedIn || '',
@@ -434,10 +436,18 @@ export async function updateProfileApprovalStatusFirestore(
       district: data.district || '',
       mandalCity: data.mandalCity || '',
       motherTongue: data.motherTongue || '',
-      partnerPreferences: data.partnerPreferences || {},
-      mustHaves: data.mustHaves || [],
-      dealBreakers: data.dealBreakers || [],
-      aboutCandidate: data.aboutCandidate || '',
+      partnerPreferences: {
+        ...(typeof data.partnerPreferences?.minAge === 'number' ? { minAge: data.partnerPreferences.minAge } : {}),
+        ...(typeof data.partnerPreferences?.maxAge === 'number' ? { maxAge: data.partnerPreferences.maxAge } : {}),
+        ...(typeof data.partnerPreferences?.minHeight === 'string' ? { minHeight: data.partnerPreferences.minHeight } : {}),
+        ...(Array.isArray(data.partnerPreferences?.preferredDistricts) ? { preferredDistricts: data.partnerPreferences.preferredDistricts } : {}),
+        ...(typeof data.partnerPreferences?.educationPreference === 'string' ? { educationPreference: data.partnerPreferences.educationPreference } : {}),
+        ...(typeof data.partnerPreferences?.maritalStatusPreference === 'string' ? { maritalStatusPreference: data.partnerPreferences.maritalStatusPreference } : {}),
+        ...(typeof data.partnerPreferences?.religiosityPreference === 'string' ? { religiosityPreference: data.partnerPreferences.religiosityPreference } : {}),
+      },
+      mustHaves: Array.isArray(data.mustHaves) ? data.mustHaves : [],
+      dealBreakers: Array.isArray(data.dealBreakers) ? data.dealBreakers : [],
+      aboutCandidate: typeof data.aboutCandidate === 'string' ? data.aboutCandidate : '',
       // Do not expose photos unless the candidate explicitly chose public visibility.
       photos: data.photoPrivacy === 'visible' && Array.isArray(data.photos)
         ? data.photos.filter((photo: unknown) => typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`))
