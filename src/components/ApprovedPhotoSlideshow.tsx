@@ -128,7 +128,7 @@ export const ApprovedPhotoSlideshow: React.FC<ApprovedPhotoSlideshowProps> = ({
               <div className="aspect-[4/3] w-full">
                 <ApprovedPhoto
                   key={photoPreviews[activeIndex]?.id}
-                  photoPath={photoPreviews[activeIndex].photoPath as string}
+                  photoPath={photoPreviews[activeIndex]?.photoPath as string}
                   language={language}
                 />
               </div>
