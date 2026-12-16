@@ -8,15 +8,13 @@ import {
   Sparkles,
   ArrowRight,
   ArrowLeft,
-  Lock,
   AlertCircle,
   Camera,
-  FileCheck,
   Trash2,
 } from 'lucide-react';
 import { auth } from '../services/firebase';
 import { MatrimonyProfile, RegisteredByRole } from '../types/matrimony';
-import { uploadProfilePhoto, uploadGovernmentId, deleteStorageFile, type GovernmentDocumentType } from '../services/firebaseStorageService';
+import { uploadProfilePhoto, deleteStorageFile } from '../services/firebaseStorageService';
 
 interface RegistrationModalProps {
   isOpen: boolean;
@@ -130,11 +128,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
-  const [uploadedDocuments, setUploadedDocuments] = useState<NonNullable<MatrimonyProfile['documents']>>([]);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
-  const [uploadingDocument, setUploadingDocument] = useState(false);
-  const [documentType, setDocumentType] = useState<'Aadhaar Card' | 'PAN Card' | 'Passport' | 'Driving Licence' | 'Voter ID' | 'Other Government ID'>('Aadhaar Card');
-  const [maskedDocumentId, setMaskedDocumentId] = useState('');
 
 
   if (!isOpen) return null;
@@ -170,55 +164,12 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     }
   };
 
-  const handleIdentityUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!auth.currentUser || !file) return;
-    if (!maskedDocumentId.trim()) {
-      setErrorMessage('Enter a masked ID reference only (for example, XXXX-1234). Never enter the full ID number.');
-      return;
-    }
-    if (uploadedDocuments.length >= 5) {
-      setErrorMessage('You can attach up to five government identity documents.');
-      return;
-    }
-    const typeMap: Record<typeof documentType, GovernmentDocumentType> = {
-      'Aadhaar Card': 'aadhaar',
-      'PAN Card': 'pan',
-      Passport: 'passport',
-      'Driving Licence': 'driving_license',
-      'Voter ID': 'voter_id',
-      'Other Government ID': 'other',
-    };
-    setUploadingDocument(true);
-    setErrorMessage('');
-    try {
-      const uploaded = await uploadGovernmentId(auth.currentUser.uid, file, typeMap[documentType]);
-      setUploadedDocuments((previous) => [...previous, {
-        id: crypto.randomUUID(),
-        type: documentType,
-        fileName: uploaded.fileName,
-        storagePath: uploaded.storagePath,
-        maskedId: maskedDocumentId.trim(),
-        uploadedAt: new Date().toISOString(),
-        verified: false,
-        isRestricted: true,
-      }]);
-      setMaskedDocumentId('');
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Identity document upload failed. Please try again.');
-    } finally {
-      setUploadingDocument(false);
-    }
-  };
-
-  const removeUploadedFile = async (storagePath: string, kind: 'photo' | 'document') => {
+  const removeUploadedFile = async (storagePath: string) => {
     try {
       await deleteStorageFile(storagePath);
-      if (kind === 'photo') setUploadedPhotos((previous) => previous.filter((path) => path !== storagePath));
-      else setUploadedDocuments((previous) => previous.filter((item) => item.storagePath !== storagePath));
+      setUploadedPhotos((previous) => previous.filter((path) => path !== storagePath));
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'The uploaded file could not be removed.');
+      setErrorMessage(error instanceof Error ? error.message : 'The uploaded photograph could not be removed.');
     }
   };
 
@@ -248,6 +199,10 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
       if (!formData.profession.trim()) {
         nextErrors.profession = 'Profession is required.';
       }
+    }
+
+    if (step === 3 && uploadedPhotos.length < 1) {
+      nextErrors.photos = 'Please upload at least one candidate photograph. You can add up to five photos.';
     }
 
     if (step === 4) {
@@ -280,7 +235,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     event.preventDefault();
 
     if (!validateStep()) return;
-    if (uploadingPhotos || uploadingDocument) {
+    if (uploadingPhotos) {
       setErrorMessage('Please wait for all selected uploads to finish before submitting.');
       return;
     }
@@ -368,7 +323,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         verificationBadge: 'Pending admin review',
         photoUrl: undefined,
         photos: uploadedPhotos,
-        documents: uploadedDocuments,
+        documents: [],
         photoPrivacy: formData.photoPrivacy,
         avatarInitials: initials || 'NP',
         avatarBgColor:
@@ -720,8 +675,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               {step === 3 && (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
-                    <strong>Secure uploads for administrator verification</strong>
-                    <p className="mt-1">Photos and ID images are compressed and stored in private Firestore records. They are not exposed in the public directory unless you separately choose photo visibility.</p>
+                    <strong>Profile photographs only — no government ID required</strong>
+                    <p className="mt-1">Upload up to five clear candidate photographs. At least one photo is required for administrator review. Government identity documents are not collected or required.</p>
                   </div>
 
                   <section className="rounded-xl border border-stone-200 p-4 space-y-3">
@@ -729,7 +684,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                       <Camera className="w-4 h-4 text-emerald-800" />
                       <strong>Candidate photographs ({uploadedPhotos.length}/5)</strong>
                     </div>
-                    <p className="text-xs text-stone-600">Upload up to five clear candidate photos. JPG, PNG or WEBP, up to 5 MB each. Each photo is compressed before secure storage.</p>
+                    <p className="text-xs text-stone-600">Add one to five clear candidate photos. JPG, PNG or WEBP, up to 5 MB each. Photos are compressed and stored securely.</p>
                     <label className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white cursor-pointer">
                       <Camera className="w-4 h-4" /> {uploadingPhotos ? 'Uploading photos…' : 'Choose candidate photos'}
                       <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploadingPhotos || uploadedPhotos.length >= 5} onChange={handlePhotoUpload} className="sr-only" />
@@ -737,34 +692,9 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     {uploadedPhotos.map((path, index) => (
                       <div key={path} className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 p-2 text-xs">
                         <span className="truncate">Candidate photo {index + 1} · Uploaded securely</span>
-                        <button type="button" onClick={() => void removeUploadedFile(path, 'photo')} className="text-rose-700 font-semibold"><Trash2 className="inline h-3.5 w-3.5" /> Remove</button>
+                        <button type="button" onClick={() => void removeUploadedFile(path)} className="text-rose-700 font-semibold"><Trash2 className="inline h-3.5 w-3.5" /> Remove</button>
                       </div>
                     ))}
-                  </section>
-
-                  <section className="rounded-xl border border-stone-200 p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-stone-900">
-                      <FileCheck className="w-4 h-4 text-emerald-800" />
-                      <strong>Government identity document</strong>
-                    </div>
-                    <p className="text-xs text-stone-600">Accepted options: Aadhaar Card, PAN Card, Passport, Driving Licence, Voter ID, or another valid government-issued identity document. JPG, PNG or WEBP image up to 5 MB.</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <select value={documentType} onChange={(event) => setDocumentType(event.target.value as typeof documentType)} className={inputClass}>
-                        <option>Aadhaar Card</option><option>PAN Card</option><option>Passport</option><option>Driving Licence</option><option>Voter ID</option><option>Other Government ID</option>
-                      </select>
-                      <input value={maskedDocumentId} onChange={(event) => setMaskedDocumentId(event.target.value)} maxLength={32} placeholder="Masked reference only (e.g. XXXX-1234)" className={inputClass} />
-                    </div>
-                    <label className="inline-flex items-center gap-2 rounded-lg bg-stone-800 px-4 py-2 text-xs font-semibold text-white cursor-pointer">
-                      <Lock className="w-4 h-4" /> {uploadingDocument ? 'Uploading ID…' : 'Upload private ID image'}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingDocument || uploadedDocuments.length >= 5} onChange={handleIdentityUpload} className="sr-only" />
-                    </label>
-                    {uploadedDocuments.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 p-2 text-xs">
-                        <span className="truncate">{item.type} · {item.maskedId} · Pending admin review</span>
-                        <button type="button" onClick={() => void removeUploadedFile(item.storagePath, 'document')} className="text-rose-700 font-semibold"><Trash2 className="inline h-3.5 w-3.5" /> Remove</button>
-                      </div>
-                    ))}
-                    <p className="text-[11px] text-rose-700">Never enter or upload your full Aadhaar/PAN number in a text field. Only the masked reference is collected here. The actual document image remains private to the candidate and authorized administrators.</p>
                   </section>
 
                   <div>
@@ -776,7 +706,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                       </button>
                       <button type="button" onClick={() => updateField('photoPrivacy', 'visible')} className={`w-full p-3 rounded-lg border text-left text-xs ${formData.photoPrivacy === 'visible' ? 'bg-emerald-50 border-emerald-600 text-emerald-900' : 'bg-white border-stone-300 text-stone-600'}`}>
                         <strong>Visible to approved members</strong>
-                        <p className="text-[11px] mt-1">Photos may be shown only after the profile is approved and verified.</p>
+                        <p className="text-[11px] mt-1">Photos may be shown only after the profile is approved and visibility is permitted by the selected privacy setting.</p>
                       </button>
                     </div>
                   </div>
