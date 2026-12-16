@@ -829,7 +829,14 @@ export default function App() {
             <MembershipPlans />
 
             <div id="matches-section">
-              <ApprovedPhotoSlideshow previews={profilePreviews} language={language} />
+              <ApprovedPhotoSlideshow
+                previews={profilePreviews}
+                language={language}
+                onOpenRegister={() => {
+                  if (!currentUser) setIsAuthOpen(true);
+                  else setIsRegisterOpen(true);
+                }}
+              />
             </div>
 
             <div id="faqs-section">

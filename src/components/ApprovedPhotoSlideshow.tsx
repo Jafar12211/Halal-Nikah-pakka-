@@ -15,6 +15,7 @@ interface ApprovedPhotoPreview {
 interface ApprovedPhotoSlideshowProps {
   previews: ApprovedPhotoPreview[];
   language: LanguageCode;
+  onOpenRegister: () => void;
 }
 
 const ApprovedPhoto: React.FC<{ photoPath: string; language: LanguageCode }> = ({
@@ -70,6 +71,7 @@ const ApprovedPhoto: React.FC<{ photoPath: string; language: LanguageCode }> = (
 export const ApprovedPhotoSlideshow: React.FC<ApprovedPhotoSlideshowProps> = ({
   previews,
   language,
+  onOpenRegister,
 }) => {
   const isTelugu = language === 'te';
   // Only the separate, consent-based public preview photo paths are considered.
@@ -180,6 +182,27 @@ export const ApprovedPhotoSlideshow: React.FC<ApprovedPhotoSlideshowProps> = ({
             </div>
           </div>
         )}
+
+        <div className="mx-auto mt-8 max-w-2xl rounded-2xl bg-emerald-950 px-6 py-7 text-center text-white shadow-md">
+          <h3 className="font-serif text-xl font-bold sm:text-2xl">
+            {isTelugu ? 'మీ జీవిత భాగస్వామి కోసం మీ అన్వేషణ ఇక్కడ ప్రారంభించండి' : 'Your Search for a Life Partner Starts Here'}
+          </h3>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-emerald-50/90">
+            {isTelugu
+              ? 'నికాహ్ పక్కాలో నమోదు చేసుకుని, యానాం మరియు గోదావరి ప్రాంతంలోని అనుకూలమైన ముస్లిం వివాహ సంబంధాలను కనుగొనండి.'
+              : 'Register with Nikah Pakka to discover suitable Muslim matrimonial matches from Yanam and the Godavari region.'}
+          </p>
+          <button
+            type="button"
+            onClick={onOpenRegister}
+            className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-amber-300 px-7 py-3 text-sm font-bold text-emerald-950 shadow-sm transition hover:bg-amber-200 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-emerald-950"
+          >
+            {isTelugu ? 'ఉచితంగా నమోదు చేసుకోండి' : 'Register Free'}
+          </button>
+          <p className="mt-3 text-xs text-emerald-100/80">
+            {isTelugu ? 'మీ వ్యక్తిగత వివరాలు మరియు సంప్రదింపు సమాచారం గోప్యంగా ఉంటాయి.' : 'Your personal biodata and contact details remain private.'}
+          </p>
+        </div>
       </div>
     </section>
   );
