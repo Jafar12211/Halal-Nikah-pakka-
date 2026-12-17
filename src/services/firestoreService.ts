@@ -467,8 +467,8 @@ export async function updateProfileApprovalStatusFirestore(
     batch.set(publicProfileRef, publicProfile);
     const age = Number(data.age);
     const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
-    // Minimal teaser only: never copy candidate name, exact age, photos,
-    // family, education, profession, or contact information.
+    // Public slideshow preview: show the candidate's name only alongside a
+    // photo they explicitly chose to make visible. Never copy biodata or contacts.
     const previewPhotoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
       ? data.photos.find((photo: unknown) =>
           typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
@@ -480,6 +480,9 @@ export async function updateProfileApprovalStatusFirestore(
       district: typeof data.district === 'string' ? data.district : '',
       maritalStatus: data.maritalStatus,
       ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
+      ...(previewPhotoPath && typeof data.candidateName === 'string' && data.candidateName.trim()
+        ? { candidateName: data.candidateName.trim().slice(0, 100) }
+        : {}),
       approvalStatus: 'approved',
       isVerified: true,
       updatedAt: serverTimestamp(),
