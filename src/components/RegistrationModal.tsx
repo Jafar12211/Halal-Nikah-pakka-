@@ -67,6 +67,7 @@ type RegistrationForm = {
   guardianPhone: string;
   consentConfirmed: boolean;
   photoPrivacy: 'blurred_until_request' | 'visible';
+  publicNameConsent: boolean;
 };
 
 export const RegistrationModal: React.FC<RegistrationModalProps> = ({
@@ -124,6 +125,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     guardianPhone: '',
     consentConfirmed: false,
     photoPrivacy: 'blurred_until_request',
+    publicNameConsent: false,
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -269,6 +271,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         candidateName: formData.candidateName.trim(),
         candidateConsentConfirmed: formData.consentConfirmed,
         candidateConsentAt: new Date().toISOString(),
+        publicNameConsent: formData.publicNameConsent,
         gender: formData.gender,
         age: Number(formData.age),
         dob: formData.dob,
@@ -706,8 +709,12 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                       </button>
                       <button type="button" onClick={() => updateField('photoPrivacy', 'visible')} className={`w-full p-3 rounded-lg border text-left text-xs ${formData.photoPrivacy === 'visible' ? 'bg-emerald-50 border-emerald-600 text-emerald-900' : 'bg-white border-stone-300 text-stone-600'}`}>
                         <strong>Public homepage photo consent — optional</strong>
-                        <p className="text-[11px] mt-1">I explicitly agree that, after administrator approval, my candidate photograph may appear in the public Nikah Pakka homepage slideshow. Visitors may see only my photo and limited basic details (bride/groom, age range, district and marital status). My name, full biodata, phone number and family details will not be shown. Paid membership is required to view full biodata.</p>
+                        <p className="text-[11px] mt-1">I agree that, after administrator approval, my photograph may appear in the public Nikah Pakka homepage slideshow. Visitors may see my photo and limited basic details. Full biodata, phone number and family details remain private.</p>
                       </button>
+                      <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-stone-800">
+                        <input type="checkbox" checked={formData.publicNameConsent} onChange={(e) => updateField('publicNameConsent', e.target.checked)} className="mt-0.5" />
+                        <span><strong>Optional: Show my candidate name with my homepage photo.</strong><span className="block mt-1">I separately agree that my candidate name may appear with my photo in the public homepage slideshow. This does not reveal my full biodata or contact details.</span></span>
+                      </label>
                     </div>
                   </div>
                 </div>

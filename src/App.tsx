@@ -442,6 +442,7 @@ export default function App() {
       candidateName: matrimonyProf.candidateName,
       candidateConsentConfirmed: matrimonyProf.candidateConsentConfirmed === true,
       candidateConsentAt: matrimonyProf.candidateConsentAt || new Date().toISOString(),
+      publicNameConsent: matrimonyProf.publicNameConsent === true,
       gender: matrimonyProf.gender,
       dob: matrimonyProf.dob || '',
       age: matrimonyProf.age,
