@@ -277,9 +277,8 @@ function validUserDocument(item, uid) {
         && data.interestsReceivedCount >= 0;
     }
 
-    // Unpaid users receive only a deliberately minimal, non-identifying preview.
-    // The document ID is an internal account key; no candidate name, exact age,
-    // photo, contact, family, education, or employment details are included.
+    // Public slideshow previews contain only limited fields and, when a visible
+    // photo is consented to, the candidate's display name. No biodata or contacts.
     match /profilePreviews/{uid} {
       // Public visitors can read only the sanitized, non-identifying preview.
       // Full biodata remains behind the active-membership rule below.
@@ -292,7 +291,7 @@ function validUserDocument(item, uid) {
         ])
         && request.resource.data.keys().hasOnly([
           'gender', 'ageBand', 'district', 'maritalStatus',
-          'photoPath', 'approvalStatus', 'isVerified', 'updatedAt'
+          'photoPath', 'candidateName', 'approvalStatus', 'isVerified', 'updatedAt'
         ])
         && request.resource.data.gender in ['bride', 'groom']
         && request.resource.data.ageBand is string
@@ -300,6 +299,11 @@ function validUserDocument(item, uid) {
         && request.resource.data.district is string
         && request.resource.data.district.size() <= 80
         && request.resource.data.maritalStatus in ['Never Married', 'Divorced', 'Widowed']
+        && (!('candidateName' in request.resource.data)
+          || (request.resource.data.candidateName is string
+            && request.resource.data.candidateName.size() > 0
+            && request.resource.data.candidateName.size() <= 100
+            && 'photoPath' in request.resource.data))
         && (!('photoPath' in request.resource.data)
           || (request.resource.data.photoPath is string
             && request.resource.data.photoPath.matches('profilePhotos/' + uid + '/[^/]+')))
