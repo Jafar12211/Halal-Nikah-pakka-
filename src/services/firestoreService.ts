@@ -480,7 +480,7 @@ export async function updateProfileApprovalStatusFirestore(
       district: typeof data.district === 'string' ? data.district : '',
       maritalStatus: data.maritalStatus,
       ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
-      ...(previewPhotoPath && typeof data.candidateName === 'string' && data.candidateName.trim()
+      ...(previewPhotoPath && data.publicNameConsent === true && typeof data.candidateName === 'string' && data.candidateName.trim()
         ? { candidateName: data.candidateName.trim().slice(0, 100) }
         : {}),
       approvalStatus: 'approved',
@@ -529,13 +529,12 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
       data.approvalStatus !== 'approved' ||
       data.isVerified !== true ||
       data.candidateConsentConfirmed !== true ||
-      typeof data.candidateName !== 'string' ||
-      !data.candidateName.trim() ||
       !photoPath
     ) return [];
     const age = Number(data.age);
     if (!Number.isInteger(age) || age < 18 || age > 100) return [];
     const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
+    const candidateName = typeof data.candidateName === 'string' ? data.candidateName.trim().slice(0, 100) : '';
     return [{
       userId,
       preview: {
@@ -544,7 +543,7 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
         district: typeof data.district === 'string' ? data.district : '',
         maritalStatus: data.maritalStatus,
         photoPath,
-        candidateName: data.candidateName.trim().slice(0, 100),
+        ...(data.publicNameConsent === true && candidateName ? { candidateName } : {}),
         approvalStatus: 'approved',
         isVerified: true,
         updatedAt: serverTimestamp(),
@@ -552,6 +551,8 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
     }];
   });
 
+  // Rebuild eligible previews so old names are removed when a candidate has
+  // not separately consented to public name display.
   for (let offset = 0; offset < eligible.length; offset += 400) {
     const batch = writeBatch(db);
     eligible.slice(offset, offset + 400).forEach(({ userId, preview }) => {
@@ -565,7 +566,7 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
     action: 'PUBLIC_SLIDESHOW_NAMES_REFRESHED',
     performedBy: adminUser.email || adminUser.uid,
     targetId: 'approved-public-photo-previews',
-    details: `Refreshed ${eligible.length} approved photo previews with consented candidate names only.`,
+    details: `Refreshed ${eligible.length} approved photo previews; names included only where separate public-name consent is recorded.`,
     timestamp: serverTimestamp(),
   });
   return eligible.length;
