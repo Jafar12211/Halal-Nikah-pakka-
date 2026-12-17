@@ -102,6 +102,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const [photoPrivacy, setPhotoPrivacy] =
     useState<UserProfile['photoPrivacy']>('blurred_until_request');
   const [candidateConsentConfirmed, setCandidateConsentConfirmed] = useState(false);
+  const [publicNameConsent, setPublicNameConsent] = useState(false);
 
   // Compressed profile photos are stored in private Firestore photo documents; only paths are persisted.
   const [photos, setPhotos] = useState<string[]>([]);
@@ -208,6 +209,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
 
         setPhotoPrivacy(data.photoPrivacy || 'blurred_until_request');
         setCandidateConsentConfirmed(data.candidateConsentConfirmed === true);
+        setPublicNameConsent(data.publicNameConsent === true);
 
         setPhotos((data.photos || []).filter((photo) => typeof photo === 'string' && !photo.startsWith('data:')));
         setDocuments(Array.isArray(data.documents) ? data.documents : []);
@@ -338,6 +340,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
       candidateName: candidateName.trim(),
       candidateConsentConfirmed: true,
       candidateConsentAt: existingProfile?.candidateConsentAt || new Date().toISOString(),
+      publicNameConsent,
       gender,
       dob: existingProfile?.dob || '',
       age: Number(age),
@@ -1137,6 +1140,10 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                       <span>{option.label}</span>
                     </label>
                   ))}
+                  <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 cursor-pointer">
+                    <input type="checkbox" checked={publicNameConsent} onChange={(event) => setPublicNameConsent(event.target.checked)} className="mt-0.5" />
+                    <span><strong>Optional: Show my candidate name with my homepage photo.</strong><span className="block text-xs text-stone-700 mt-1">I separately agree that my candidate name may appear with my photo in the public homepage slideshow. Full biodata, phone number and family details remain private. This consent is off unless I select it.</span></span>
+                  </label>
                 </div>
 
                 <label className="flex items-start gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-950 cursor-pointer">
