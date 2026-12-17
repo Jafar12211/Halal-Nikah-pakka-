@@ -511,6 +511,67 @@ export async function updateProfileApprovalStatusFirestore(
 }
 
 // --------------------------------------------------
+// ADMIN: REFRESH PUBLIC SLIDESHOW NAMES FOR EXISTING APPROVED PROFILES
+// --------------------------------------------------
+
+export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> {
+  const adminUser = await requireAdmin();
+  const registrations = await getDocs(collection(db, 'registrations'));
+  const eligible = registrations.docs.flatMap((entry) => {
+    const data = entry.data();
+    const userId = entry.id;
+    const photoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
+      ? data.photos.find((photo: unknown) =>
+          typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
+        )
+      : undefined;
+    if (
+      data.approvalStatus !== 'approved' ||
+      data.isVerified !== true ||
+      data.candidateConsentConfirmed !== true ||
+      typeof data.candidateName !== 'string' ||
+      !data.candidateName.trim() ||
+      !photoPath
+    ) return [];
+    const age = Number(data.age);
+    if (!Number.isInteger(age) || age < 18 || age > 100) return [];
+    const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
+    return [{
+      userId,
+      preview: {
+        gender: data.gender,
+        ageBand,
+        district: typeof data.district === 'string' ? data.district : '',
+        maritalStatus: data.maritalStatus,
+        photoPath,
+        candidateName: data.candidateName.trim().slice(0, 100),
+        approvalStatus: 'approved',
+        isVerified: true,
+        updatedAt: serverTimestamp(),
+      },
+    }];
+  });
+
+  for (let offset = 0; offset < eligible.length; offset += 400) {
+    const batch = writeBatch(db);
+    eligible.slice(offset, offset + 400).forEach(({ userId, preview }) => {
+      batch.set(doc(db, 'profilePreviews', userId), preview);
+    });
+    await batch.commit();
+  }
+
+  const auditRef = doc(collection(db, 'auditLogs'));
+  await setDoc(auditRef, {
+    action: 'PUBLIC_SLIDESHOW_NAMES_REFRESHED',
+    performedBy: adminUser.email || adminUser.uid,
+    targetId: 'approved-public-photo-previews',
+    details: `Refreshed ${eligible.length} approved photo previews with consented candidate names only.`,
+    timestamp: serverTimestamp(),
+  });
+  return eligible.length;
+}
+
+// --------------------------------------------------
 // MEMBER: FIRESTORE-BACKED INTEREST REQUESTS
 // --------------------------------------------------
 
