@@ -47,6 +47,7 @@ export interface MatrimonyProfile {
   candidateName: string;
   candidateConsentConfirmed?: boolean;
   candidateConsentAt?: string;
+  publicNameConsent?: boolean;
   gender: 'groom' | 'bride';
   age: number;
   dob?: string;
