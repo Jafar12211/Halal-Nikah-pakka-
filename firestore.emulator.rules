@@ -197,6 +197,10 @@ function validUserDocument(item, uid) {
       allow update: if (
         owner(uid)
         && request.resource.data.userId == resource.data.userId
+        // Any owner edit invalidates the public listing and preview in the same batch,
+        // preventing stale names/photos from surviving a consent or profile change.
+        && !existsAfter(/databases/$(database)/documents/publicProfiles/$(uid))
+        && !existsAfter(/databases/$(database)/documents/profilePreviews/$(uid))
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus', 'approvalNotes'])
         && request.resource.data.candidateName is string
         && request.resource.data.candidateName.size() > 0
