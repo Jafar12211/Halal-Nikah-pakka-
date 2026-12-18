@@ -1089,8 +1089,8 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                     </label>
                   ) : (
                     <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs">
-                      <p className="font-semibold">Photo uploads are available on staging.</p>
-                      <p className="text-[11px] text-amber-800 mt-0.5">Choose up to five photos. Each is compressed before being saved securely.</p>
+                      <p className="font-semibold">New photo uploads are disabled on hosted staging.</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">Use the local Firebase Emulators for upload testing. Existing saved photos remain subject to your display preference.</p>
                     </div>
                   )}
                 </div>
@@ -1104,11 +1104,18 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                     </select>
                     <input className={inputClass} value={maskedDocumentId} onChange={(e) => setMaskedDocumentId(e.target.value)} placeholder="Masked ID (e.g. XXXX-1234)" maxLength={32} />
                   </div>
-                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-800 text-white font-semibold cursor-pointer">
-                    <Lock className="w-4 h-4" /> {uploadingDocument ? 'Uploading...' : 'Upload private ID image'}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingDocument} onChange={handleDocumentUpload} className="sr-only" />
-                  </label>
-                  <p className="text-[11px] text-stone-500">JPG, PNG or WEBP image up to 5 MB. It is compressed and stored privately in Firestore; PDF uploads are not supported on the free plan.</p>
+                  {isPhotoUploadEnabled() ? (
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-800 text-white font-semibold cursor-pointer">
+                      <Lock className="w-4 h-4" /> {uploadingDocument ? 'Uploading...' : 'Upload private ID image'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingDocument} onChange={handleDocumentUpload} className="sr-only" />
+                    </label>
+                  ) : (
+                    <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs">
+                      <p className="font-semibold">New identity-document uploads are disabled on hosted staging.</p>
+                      <p className="mt-1">Use the local Firebase Emulators for upload testing. Existing ID records remain private to the owner and authorized administrators.</p>
+                    </div>
+                  )}
+                  <p className="text-[11px] text-stone-500">Local emulator tests accept JPG, PNG or WEBP images up to 5 MB. Do not send identity documents through WhatsApp or email.</p>
                   {documents.map((item) => <div key={item.id} className="text-xs rounded bg-stone-50 p-2 flex justify-between gap-2"><span>{item.type} · {item.maskedId} · {item.fileName}</span><strong className={item.verified ? 'text-emerald-700' : 'text-amber-700'}>{item.verified ? 'Verified' : 'Pending review'}</strong></div>)}
                 </div>
 
