@@ -670,6 +670,7 @@ test("Public preview publishing enforces independent name and photo consent", as
       isVerified: true,
       namePrivacy: "visible",
       photoPrivacy: "visible",
+      district: "Yanam (Puducherry)",
       photos: ["profilePhotos/member1/photo.webp"]
     });
   });
@@ -699,6 +700,7 @@ test("Public preview cannot publish a name when name consent is hidden", async (
       isVerified: true,
       namePrivacy: "hidden",
       photoPrivacy: "visible",
+      district: "Yanam (Puducherry)",
       photos: ["profilePhotos/member1/photo.webp"]
     });
   });
