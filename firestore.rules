@@ -304,7 +304,8 @@ function validUserDocument(item, uid) {
           ))
         && (!('photoPath' in request.resource.data)
           || (
-            get(/databases/$(database)/documents/registrations/$(uid)).data.photoPrivacy == 'visible'
+            request.resource.data.photoPath is string
+            && get(/databases/$(database)/documents/registrations/$(uid)).data.photoPrivacy == 'visible'
             && get(/databases/$(database)/documents/registrations/$(uid)).data.photos is list
             && get(/databases/$(database)/documents/registrations/$(uid)).data.photos.hasAny([request.resource.data.photoPath])
             && request.resource.data.photoPath.matches('profilePhotos/' + uid + '/[^/]+')
