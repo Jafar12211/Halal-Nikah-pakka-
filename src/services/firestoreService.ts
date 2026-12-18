@@ -571,7 +571,7 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
     const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
     const candidateName = data.publicNameConsent === true && typeof data.candidateName === 'string'
       ? data.candidateName.trim().slice(0, 100) : '';
-    if (!photoPath && !candidateName) return [];
+    if (!photoPath) return [];
     return [{
       userId,
       preview: {
@@ -607,10 +607,10 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
 
   const auditRef = doc(collection(db, 'auditLogs'));
   await setDoc(auditRef, {
-    action: 'PUBLIC_SLIDESHOW_NAMES_REFRESHED',
+    action: 'PUBLIC_SLIDESHOW_PREVIEWS_REFRESHED',
     performedBy: adminUser.email || adminUser.uid,
     targetId: 'approved-public-photo-previews',
-    details: `Refreshed ${eligible.length} approved homepage previews; photo and name are published only under their separate consent settings.`,
+    details: `Refreshed ${eligible.length} approved, photo-consented homepage previews.`,
     timestamp: serverTimestamp(),
   });
   return eligible.length;
