@@ -223,7 +223,7 @@ function validUserDocument(item, uid) {
       let data = request.resource.data;
       return data is map
         && data.keys().hasAll([
-          'userId', 'candidateName', 'gender', 'age', 'height', 'maritalStatus',
+          'userId', 'candidateName', 'namePrivacy', 'gender', 'age', 'height', 'maritalStatus',
           'religion', 'education', 'profession', 'employedIn', 'annualIncomeRange',
           'district', 'mandalCity', 'motherTongue', 'partnerPreferences',
           'mustHaves', 'dealBreakers', 'aboutCandidate', 'photos', 'photoPrivacy',
@@ -246,6 +246,8 @@ function validUserDocument(item, uid) {
         && data.candidateName is string
         && data.candidateName.size() > 0
         && data.candidateName.size() <= 100
+        && data.namePrivacy in ['visible', 'hidden']
+        && (data.namePrivacy == 'visible' || data.candidateName == 'Verified member')
         && data.gender in ['bride', 'groom']
         && data.age is number
         && data.age >= 18 && data.age <= 100
