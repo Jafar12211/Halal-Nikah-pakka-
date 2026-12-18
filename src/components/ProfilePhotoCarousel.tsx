@@ -91,7 +91,7 @@ export const ProfilePhotoCarousel: React.FC<ProfilePhotoCarouselProps> = ({
               setFailedPhotos((previous) => new Set(previous).add(currentPhoto));
             }
           }}
-          className={`w-full h-full object-cover ${blurred ? 'blur-xs scale-105' : ''} ${imageClassName}`}
+          className={`w-full h-full object-contain ${blurred ? 'blur-xs scale-105' : ''} ${imageClassName}`}
         />
       ) : (
         <div
