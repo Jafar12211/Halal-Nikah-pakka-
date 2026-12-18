@@ -467,26 +467,31 @@ export async function updateProfileApprovalStatusFirestore(
     batch.set(publicProfileRef, publicProfile);
     const age = Number(data.age);
     const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
-    // Public slideshow preview: show the candidate's name only alongside a
-    // photo they explicitly chose to make visible. Never copy biodata or contacts.
+    // Publish each homepage field only when its own consent is enabled.
     const previewPhotoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
       ? data.photos.find((photo: unknown) =>
           typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
         )
       : undefined;
-    batch.set(profilePreviewRef, removeUndefined({
-      gender: data.gender,
-      ageBand,
-      district: typeof data.district === 'string' ? data.district : '',
-      maritalStatus: data.maritalStatus,
-      ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
-      ...(previewPhotoPath && data.publicNameConsent === true && typeof data.candidateName === 'string' && data.candidateName.trim()
-        ? { candidateName: data.candidateName.trim().slice(0, 100) }
-        : {}),
-      approvalStatus: 'approved',
-      isVerified: true,
-      updatedAt: serverTimestamp(),
-    }));
+    const previewName = data.publicNameConsent === true
+      && typeof data.candidateName === 'string' && data.candidateName.trim()
+      ? data.candidateName.trim().slice(0, 100)
+      : undefined;
+    if (previewPhotoPath || previewName) {
+      batch.set(profilePreviewRef, removeUndefined({
+        gender: data.gender,
+        ageBand,
+        district: typeof data.district === 'string' ? data.district : '',
+        maritalStatus: data.maritalStatus,
+        ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
+        ...(previewName ? { candidateName: previewName } : {}),
+        approvalStatus: 'approved',
+        isVerified: true,
+        updatedAt: serverTimestamp(),
+      }));
+    } else {
+      batch.delete(profilePreviewRef);
+    }
   } else {
     // Unpublish both full and preview listings when a profile is not approved.
     batch.delete(publicProfileRef);
@@ -528,13 +533,14 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
     if (
       data.approvalStatus !== 'approved' ||
       data.isVerified !== true ||
-      data.candidateConsentConfirmed !== true ||
-      !photoPath
+      data.candidateConsentConfirmed !== true
     ) return [];
     const age = Number(data.age);
     if (!Number.isInteger(age) || age < 18 || age > 100) return [];
     const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
-    const candidateName = typeof data.candidateName === 'string' ? data.candidateName.trim().slice(0, 100) : '';
+    const candidateName = data.publicNameConsent === true && typeof data.candidateName === 'string'
+      ? data.candidateName.trim().slice(0, 100) : '';
+    if (!photoPath && !candidateName) return [];
     return [{
       userId,
       preview: {
@@ -542,8 +548,8 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
         ageBand,
         district: typeof data.district === 'string' ? data.district : '',
         maritalStatus: data.maritalStatus,
-        photoPath,
-        ...(data.publicNameConsent === true && candidateName ? { candidateName } : {}),
+        ...(photoPath ? { photoPath } : {}),
+        ...(candidateName ? { candidateName } : {}),
         approvalStatus: 'approved',
         isVerified: true,
         updatedAt: serverTimestamp(),
@@ -551,13 +557,20 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
     }];
   });
 
-  // Rebuild eligible previews so old names are removed when a candidate has
-  // not separately consented to public name display.
+  // Rebuild eligible previews and remove stale entries when consent is withdrawn.
+  const eligibleIds = new Set(eligible.map(({ userId }) => userId));
   for (let offset = 0; offset < eligible.length; offset += 400) {
     const batch = writeBatch(db);
     eligible.slice(offset, offset + 400).forEach(({ userId, preview }) => {
       batch.set(doc(db, 'profilePreviews', userId), preview);
     });
+    await batch.commit();
+  }
+  const existingPreviews = await getDocs(collection(db, 'profilePreviews'));
+  const stalePreviews = existingPreviews.docs.filter((entry) => !eligibleIds.has(entry.id));
+  for (let offset = 0; offset < stalePreviews.length; offset += 400) {
+    const batch = writeBatch(db);
+    stalePreviews.slice(offset, offset + 400).forEach((entry) => batch.delete(entry.ref));
     await batch.commit();
   }
 
@@ -566,7 +579,7 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
     action: 'PUBLIC_SLIDESHOW_NAMES_REFRESHED',
     performedBy: adminUser.email || adminUser.uid,
     targetId: 'approved-public-photo-previews',
-    details: `Refreshed ${eligible.length} approved photo previews; names included only where separate public-name consent is recorded.`,
+    details: `Refreshed ${eligible.length} approved homepage previews; photo and name are published only under their separate consent settings.`,
     timestamp: serverTimestamp(),
   });
   return eligible.length;
