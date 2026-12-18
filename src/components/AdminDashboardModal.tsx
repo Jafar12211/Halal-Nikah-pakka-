@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, AuditLog, UserAccount, ValidGovtDocType } from '../types/database';
 
-import { fetchAllRegistrations, fetchAdminAuditLogs, updateProfileApprovalStatusFirestore, verifyGovernmentDocumentFirestore } from '../services/firestoreService';
+import { fetchAllRegistrations, fetchAdminAuditLogs, updateProfileApprovalStatusFirestore, verifyGovernmentDocumentFirestore, refreshApprovedSlideshowNamesFirestore } from '../services/firestoreService';
 import { getStorageFileBlob } from '../services/firebaseStorageService';
 import { VALID_GOVT_DOC_TYPES } from '../utils/matrimony';
 import { isAdminUser } from '../utils/admin';
@@ -59,6 +59,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [documentPreviewUrls, setDocumentPreviewUrls] = useState<Record<string, string>>({});
   const [documentActionBusy, setDocumentActionBusy] = useState<string | null>(null);
+  const [refreshingSlideshow, setRefreshingSlideshow] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !isAdminUser(currentUser)) return;
@@ -131,6 +132,23 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       createdUrls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [isOpen, currentUser?.id, currentUser?.role, profiles]);
+  const handleRefreshSlideshow = async () => {
+    if (refreshingSlideshow) return;
+    setRefreshingSlideshow(true);
+    setErrorMessage(null);
+    try {
+      const count = await refreshApprovedSlideshowNamesFirestore();
+      onProfileStatusChanged();
+      setStatusMessage(`Homepage previews refreshed for ${count} consented approved profile(s).`);
+      window.setTimeout(() => setStatusMessage(null), 5000);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown Firebase error';
+      setErrorMessage(`Could not refresh homepage previews: ${message}`);
+    } finally {
+      setRefreshingSlideshow(false);
+    }
+  };
+
   if (!isOpen || !isAdminUser(currentUser)) return null;
 
   const pendingProfiles = profiles.filter((p) => p.approvalStatus === 'pending');
@@ -320,10 +338,21 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               <h3 className="truncate text-xl sm:text-2xl font-serif font-bold text-white">{currentUser?.name || 'Nikah Pakka Administrator'}</h3>
               <p className="mt-0.5 truncate text-xs sm:text-sm text-emerald-100/80">{currentUser?.email || 'Administrator account'}</p>
             </div>
-            <div className="sm:ml-auto sm:text-right">
-              <p className="text-[10px] uppercase tracking-widest text-amber-300/90">Control centre</p>
-              <p className="mt-1 text-sm font-semibold text-white">Platform oversight</p>
-              <p className="mt-0.5 text-[10px] text-emerald-100/70">Secure role-based access</p>
+            <div className="sm:ml-auto flex flex-col items-start sm:items-end gap-2">
+              <div className="sm:text-right">
+                <p className="text-[10px] uppercase tracking-widest text-amber-300/90">Control centre</p>
+                <p className="mt-1 text-sm font-semibold text-white">Platform oversight</p>
+                <p className="mt-0.5 text-[10px] text-emerald-100/70">Secure role-based access</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRefreshSlideshow}
+                disabled={refreshingSlideshow}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-200/50 bg-emerald-950/70 px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-emerald-900 disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${refreshingSlideshow ? 'animate-spin' : ''}`} />
+                {refreshingSlideshow ? 'Refreshing homepage…' : 'Refresh homepage previews'}
+              </button>
             </div>
           </div>
         </section>
