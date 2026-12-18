@@ -244,6 +244,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         noteToRecord
       );
 
+      let previewRefreshCount: number | null = null;
+      if (status === 'approved') {
+        try {
+          previewRefreshCount = await refreshApprovedSlideshowNamesFirestore();
+        } catch (previewError) {
+          console.error('Profile approved, but homepage preview refresh failed:', previewError);
+        }
+      }
+
       const [updatedProfiles, updatedAuditLogs] = await Promise.all([
         fetchAllRegistrations(),
         fetchAdminAuditLogs(),
@@ -253,7 +262,11 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       setActionNotes('');
       setShowRejectDrawer(false);
       setStatusMessage(
-        `Profile ${status === 'approved' ? 'APPROVED' : status === 'rejected' ? 'REJECTED' : 'SUSPENDED'} successfully.`
+        status === 'approved'
+          ? previewRefreshCount === null
+            ? 'Profile APPROVED. Homepage preview refresh needs an administrator retry.'
+            : 'Profile APPROVED and consented homepage preview refreshed.'
+          : `Profile ${status === 'rejected' ? 'REJECTED' : 'SUSPENDED'} successfully.`
       );
       window.setTimeout(() => setStatusMessage(null), 3500);
       onProfileStatusChanged();
