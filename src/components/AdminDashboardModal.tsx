@@ -577,7 +577,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                                 <img
                                   src={photoPreviewUrls[p.photos[0]] || ''}
                                   alt={p.candidateName}
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-full object-contain"
                                 />
                                 {p.photos.length > 1 && (
                                   <span className="absolute bottom-0 right-0 bg-stone-950/80 text-white text-[9px] font-mono px-1 rounded-tl">
@@ -865,7 +865,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           <img
                             src={photoPreviewUrls[selectedProfile.photos[selectedPhotoIndex] || selectedProfile.photos[0]] || ''}
                             alt="Candidate high-res inspection"
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-contain"
                           />
                           {!photoPreviewUrls[selectedProfile.photos[selectedPhotoIndex] || selectedProfile.photos[0]] && (
                             <button type="button" onClick={async () => {
@@ -941,7 +941,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               <img
                                 src={photoPreviewUrls[picUrl] || ''}
                                 alt={`Candidate thumbnail ${idx + 1}`}
-                                className="w-12 h-12 object-cover"
+                                className="w-12 h-12 object-contain"
                               />
                               <span className="absolute bottom-0 inset-x-0 bg-stone-950/80 text-[7px] text-white text-center font-mono">
                                 #{idx + 1}
