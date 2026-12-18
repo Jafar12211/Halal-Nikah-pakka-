@@ -339,7 +339,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
 
       candidateName: candidateName.trim(),
       candidateConsentConfirmed: true,
-      candidateConsentAt: existingProfile?.candidateConsentAt || new Date().toISOString(),
+      candidateConsentAt: new Date().toISOString(),
       gender,
       dob: existingProfile?.dob || '',
       age: Number(age),
