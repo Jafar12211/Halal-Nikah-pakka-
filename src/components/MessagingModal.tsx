@@ -13,6 +13,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { storageService } from '../services/storageService';
+import { isCloudMessagingEnabled } from '../utils/featureFlags';
 import { Conversation, Message, UserAccount } from '../types/database';
 
 interface MessagingModalProps {
@@ -59,6 +60,20 @@ export const MessagingModal: React.FC<MessagingModalProps> = ({
   }, [activeConvId]);
 
   if (!isOpen) return null;
+
+  if (!isCloudMessagingEnabled()) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-4">
+        <section role="dialog" aria-modal="true" aria-labelledby="messaging-disabled-title" className="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-6 shadow-2xl">
+          <div className="mb-3 flex items-center gap-2 text-amber-800"><Lock className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-wide">Temporarily unavailable</span></div>
+          <h2 id="messaging-disabled-title" className="text-lg font-bold text-stone-900">Family messaging is not enabled yet</h2>
+          <p className="mt-2 text-sm leading-relaxed text-stone-600">Messages are not yet stored in a secure shared server database. To protect member privacy, messaging is disabled until server-side access controls, reporting and blocking are implemented.</p>
+          <p className="mt-3 text-xs text-stone-500">Please do not share phone numbers or identity documents through unofficial chat.</p>
+          <button type="button" onClick={onClose} className="mt-5 w-full rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white">Close</button>
+        </section>
+      </div>
+    );
+  }
 
   const activeConversation = conversations.find((c) => c.id === activeConvId);
 
