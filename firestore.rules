@@ -98,16 +98,14 @@ function validUserDocument(item, uid) {
     // Compressed profile photographs are stored as one small Firestore document
     // per image, avoiding Cloud Storage's hosted Blaze-plan requirement.
     function approvedPhotoVisible(uid, photoId) {
-      let profilePath = /databases/$(database)/documents/publicProfiles/$(uid);
+      let previewPath = /databases/$(database)/documents/profilePreviews/$(uid);
       let photoPath = 'profilePhotos/' + uid + '/' + photoId;
-      // Approved candidates may opt in to showing a photograph in the
-      // signed-in preview directory. Full biodata remains membership-gated.
-      return exists(profilePath)
-        && get(profilePath).data.approvalStatus == 'approved'
-        && get(profilePath).data.isVerified == true
-        && get(profilePath).data.photoPrivacy == 'visible'
-        && get(profilePath).data.photos is list
-        && get(profilePath).data.photos.hasAny([photoPath]);
+      // The minimal, consent-checked preview is the authority for public
+      // homepage photo access. Full publicProfiles biodata is not required.
+      return exists(previewPath)
+        && get(previewPath).data.approvalStatus == 'approved'
+        && get(previewPath).data.isVerified == true
+        && get(previewPath).data.photoPath == photoPath;
     }
 
     // Government ID images are stored as compressed private Firestore documents
@@ -387,7 +385,7 @@ function validUserDocument(item, uid) {
       allow create: if admin()
         && request.resource.data.performedBy == request.auth.token.email
         && request.resource.data.targetId is string
-        && request.resource.data.action in ['PROFILE_APPROVED', 'PROFILE_REJECTED', 'PROFILE_SUSPENDED', 'DOCUMENT_VERIFIED', 'MEMBERSHIP_APPROVED', 'MEMBERSHIP_REJECTED']
+        && request.resource.data.action in ['PROFILE_APPROVED', 'PROFILE_REJECTED', 'PROFILE_SUSPENDED', 'DOCUMENT_VERIFIED', 'MEMBERSHIP_APPROVED', 'MEMBERSHIP_REJECTED', 'PUBLIC_SLIDESHOW_PREVIEWS_REFRESHED']
         && request.resource.data.details is string;
       allow update, delete: if false;
     }

@@ -406,11 +406,15 @@ test("Signed-out visitors can read only minimal approved profile previews", asyn
 
 test("Signed-out visitors can read only photos explicitly consented on approved profiles", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), "publicProfiles/candidate1"), {
+    await setDoc(doc(context.firestore(), "profilePreviews/candidate1"), {
+      gender: "bride",
+      ageBand: "25-29",
+      district: "Yanam",
+      maritalStatus: "Never Married",
+      photoPath: "profilePhotos/candidate1/photo.webp",
       approvalStatus: "approved",
       isVerified: true,
-      photoPrivacy: "visible",
-      photos: ["profilePhotos/candidate1/photo.webp"]
+      updatedAt: new Date()
     });
     await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/photo.webp"), {
       ownerUid: "candidate1",
@@ -434,11 +438,14 @@ test("Signed-out visitors can read only photos explicitly consented on approved 
 
 test("Signed-out visitors cannot read photographs when the candidate has not opted in", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), "publicProfiles/candidate1"), {
+    await setDoc(doc(context.firestore(), "profilePreviews/candidate1"), {
+      gender: "bride",
+      ageBand: "25-29",
+      district: "Yanam",
+      maritalStatus: "Never Married",
       approvalStatus: "approved",
       isVerified: true,
-      photoPrivacy: "avatar_only",
-      photos: []
+      updatedAt: new Date()
     });
     await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/photo.webp"), {
       ownerUid: "candidate1",
@@ -473,11 +480,15 @@ test("Signed-in unpaid users can read only minimal approved profile previews", a
 
 test("Unpaid signed-in members can read a candidate-consented Firestore photo only", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), "publicProfiles/candidate1"), {
+    await setDoc(doc(context.firestore(), "profilePreviews/candidate1"), {
+      gender: "bride",
+      ageBand: "25-29",
+      district: "Yanam",
+      maritalStatus: "Never Married",
+      photoPath: "profilePhotos/candidate1/photo.webp",
       approvalStatus: "approved",
       isVerified: true,
-      photoPrivacy: "visible",
-      photos: ["profilePhotos/candidate1/photo.webp"]
+      updatedAt: new Date()
     });
     await setDoc(doc(context.firestore(), "profilePhotos/candidate1/items/photo.webp"), {
       ownerUid: "candidate1",
@@ -864,11 +875,15 @@ test("Other members cannot read an unapproved Firestore profile photo", async ()
 
 test("Other members can read only published photos on approved visible profiles", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), "publicProfiles/member1"), {
+    await setDoc(doc(context.firestore(), "profilePreviews/member1"), {
+      gender: "groom",
+      ageBand: "25-29",
+      district: "Yanam",
+      maritalStatus: "Never Married",
+      photoPath: "profilePhotos/member1/photo.webp",
       approvalStatus: "approved",
       isVerified: true,
-      photoPrivacy: "visible",
-      photos: ["profilePhotos/member1/photo.webp"]
+      updatedAt: new Date()
     });
     await setDoc(doc(context.firestore(), "profilePhotos/member1/items/photo.webp"), {
       ownerUid: "member1",

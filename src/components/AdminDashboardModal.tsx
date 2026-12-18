@@ -138,11 +138,11 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     try {
       const refreshedCount = await refreshApprovedSlideshowNamesFirestore();
       onProfileStatusChanged();
-      setStatusMessage(`Public slideshow names refreshed for ${refreshedCount} consented approved profile(s).`);
+      setStatusMessage(`Homepage slideshow refreshed for ${refreshedCount} approved photo-consented profile(s).`);
       window.setTimeout(() => setStatusMessage(null), 5000);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown Firebase error';
-      setErrorMessage(`Could not refresh public slideshow names: ${message}`);
+      setErrorMessage(`Could not refresh homepage slideshow: ${message}`);
     } finally {
       setRefreshingSlideshowNames(false);
     }
@@ -363,7 +363,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-200/50 bg-emerald-950/70 px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-emerald-900 disabled:opacity-60"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${refreshingSlideshowNames ? 'animate-spin' : ''}`} />
-                {refreshingSlideshowNames ? 'Refreshing names…' : 'Refresh slideshow names'}
+                {refreshingSlideshowNames ? 'Refreshing homepage…' : 'Refresh homepage slideshow'}
               </button>
             </div>
           </div>

@@ -1,0 +1,64 @@
+name: Deploy production Firestore rules (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nikah-pakka-production-firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy-production-firestore-rules:
+    name: Validate and deploy production Firestore rules only
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out approved production code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Set up Java for Firebase emulator tests
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate Firestore rules against emulator tests
+        run: npx --yes firebase-tools@15.35.0 emulators:exec --only auth,firestore,storage --project nikah-pakka-staging "npm run test:security"
+
+      - name: Verify production credential belongs to Nikah Pakka
+        shell: bash
+        env:
+          FIREBASE_SERVICE_ACCOUNT_PRODUCTION: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PRODUCTION }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$FIREBASE_SERVICE_ACCOUNT_PRODUCTION" ]]; then
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_PRODUCTION secret."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_PRODUCTION" > "$RUNNER_TEMP/firebase-production-service-account.json"
+          chmod 600 "$RUNNER_TEMP/firebase-production-service-account.json"
+          node - "$RUNNER_TEMP/firebase-production-service-account.json" <<'NODE'
+          const fs = require('node:fs');
+          const key = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          if (key.project_id !== 'nikah-pakka' || !key.client_email || !key.private_key) {
+            throw new Error('Production service-account JSON is invalid or belongs to another Firebase project.');
+          }
+          console.log('Production service-account project ID verified.');
+          NODE
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-production-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Deploy Firestore rules only to production
+        run: npx --yes firebase-tools@15.35.0 deploy --only firestore:rules --project nikah-pakka --non-interactive
