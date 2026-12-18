@@ -370,15 +370,9 @@ export async function updateProfileApprovalStatusFirestore(
     throw new Error('Invalid user account ID.');
   }
 
-  const registrationRef = doc(
-    db,
-    'registrations',
-    userId,
-  );
-
+  const registrationRef = doc(db, 'registrations', userId);
   const publicProfileRef = doc(db, 'publicProfiles', userId);
   const profilePreviewRef = doc(db, 'profilePreviews', userId);
-
   const registration = await getDoc(registrationRef);
 
   if (!registration.exists()) {
@@ -386,120 +380,32 @@ export async function updateProfileApprovalStatusFirestore(
   }
 
   const data = registration.data();
-
   if (data.userId !== userId) {
-    throw new Error(
-      'Registration ownership check failed.',
-    );
+    throw new Error('Registration ownership check failed.');
   }
 
-  // Administrators may approve any submitted registration. Public discovery
-  // remains restricted to adult profiles with valid public-facing fields.
-  const age = Number(data.age);
-  const canPublishPublicProfile =
-    Number.isInteger(age) && age >= 18 && age <= 100
-    && ['bride', 'groom'].includes(data.gender)
-    && ['Never Married', 'Divorced', 'Widowed'].includes(data.maritalStatus);
+  // Publishing is deliberately separate from the authoritative approval
+  // decision. A malformed legacy profile or a stale public-listing rule must
+  // never prevent an administrator from approving/rejecting a registration.
+  // Non-approval transitions remove public listings before changing status so
+  // a rejected/suspended profile cannot remain discoverable.
+  if (status !== 'approved') {
+    const unpublishBatch = writeBatch(db);
+    unpublishBatch.delete(publicProfileRef);
+    unpublishBatch.delete(profilePreviewRef);
+    await unpublishBatch.commit();
+  }
 
-  // Keep approval and publishing changes together.
-  const batch = writeBatch(db);
-
-  batch.update(registrationRef, {
+  const statusBatch = writeBatch(db);
+  statusBatch.update(registrationRef, {
     approvalStatus: status,
     isVerified: status === 'approved',
     approvalNotes: notes || '',
     updatedAt: serverTimestamp(),
   });
 
-  if (status === 'approved' && canPublishPublicProfile) {
-    // Publish only the fields needed for the candidate listing.
-    // Private guardian and identity-document information is excluded.
-    const publicProfile = removeUndefined({
-      userId,
-      candidateName: data.candidateName || '',
-      gender: data.gender || '',
-      age: data.age || 0,
-      height: data.height || '',
-      maritalStatus: data.maritalStatus || '',
-      religion: {
-        ...(typeof data.religion?.sect === 'string' ? { sect: data.religion.sect } : {}),
-        ...(typeof data.religion?.salah === 'string' ? { salah: data.religion.salah } : {}),
-        ...(typeof data.religion?.hijabOrBeard === 'string' ? { hijabOrBeard: data.religion.hijabOrBeard } : {}),
-        ...(typeof data.religion?.quranRecitation === 'string' ? { quranRecitation: data.religion.quranRecitation } : {}),
-        ...(typeof data.religion?.fastingRamadan === 'string' ? { fastingRamadan: data.religion.fastingRamadan } : {}),
-        ...(typeof data.religion?.halalDiet === 'string' ? { halalDiet: data.religion.halalDiet } : {}),
-      },
-      education: data.education || '',
-      profession: data.profession || '',
-      employedIn: data.employedIn || '',
-      annualIncomeRange: data.annualIncomeRange || '',
-      district: data.district || '',
-      mandalCity: data.mandalCity || '',
-      motherTongue: data.motherTongue || '',
-      partnerPreferences: {
-        ...(typeof data.partnerPreferences?.minAge === 'number' ? { minAge: data.partnerPreferences.minAge } : {}),
-        ...(typeof data.partnerPreferences?.maxAge === 'number' ? { maxAge: data.partnerPreferences.maxAge } : {}),
-        ...(typeof data.partnerPreferences?.minHeight === 'string' ? { minHeight: data.partnerPreferences.minHeight } : {}),
-        ...(Array.isArray(data.partnerPreferences?.preferredDistricts) ? { preferredDistricts: data.partnerPreferences.preferredDistricts } : {}),
-        ...(typeof data.partnerPreferences?.educationPreference === 'string' ? { educationPreference: data.partnerPreferences.educationPreference } : {}),
-        ...(typeof data.partnerPreferences?.maritalStatusPreference === 'string' ? { maritalStatusPreference: data.partnerPreferences.maritalStatusPreference } : {}),
-        ...(typeof data.partnerPreferences?.religiosityPreference === 'string' ? { religiosityPreference: data.partnerPreferences.religiosityPreference } : {}),
-      },
-      mustHaves: Array.isArray(data.mustHaves) ? data.mustHaves : [],
-      dealBreakers: Array.isArray(data.dealBreakers) ? data.dealBreakers : [],
-      aboutCandidate: typeof data.aboutCandidate === 'string' ? data.aboutCandidate : '',
-      // Do not expose photos unless the candidate explicitly chose public visibility.
-      photos: data.photoPrivacy === 'visible' && Array.isArray(data.photos)
-        ? data.photos.filter((photo: unknown) => typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`))
-        : [],
-      photoPrivacy: data.photoPrivacy === 'visible' ? 'visible' : 'avatar_only',
-      avatarInitials: data.avatarInitials || '',
-      avatarBgColor: data.avatarBgColor || '#047857',
-      documents: [],
-      isVerified: true,
-      approvalStatus: 'approved',
-      createdAt: data.createdAt || serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      favoritesCount: 0,
-      interestsReceivedCount: 0,
-    });
-
-    batch.set(publicProfileRef, publicProfile);
-    const age = Number(data.age);
-    const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
-    // Publish each homepage field only when its own consent is enabled.
-    const previewPhotoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
-      ? data.photos.find((photo: unknown) =>
-          typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
-        )
-      : undefined;
-    const previewName = data.publicNameConsent === true
-      && typeof data.candidateName === 'string' && data.candidateName.trim()
-      ? data.candidateName.trim().slice(0, 100)
-      : undefined;
-    if (previewPhotoPath || previewName) {
-      batch.set(profilePreviewRef, removeUndefined({
-        gender: data.gender,
-        ageBand,
-        district: typeof data.district === 'string' ? data.district : '',
-        maritalStatus: data.maritalStatus,
-        ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
-        ...(previewName ? { candidateName: previewName } : {}),
-        approvalStatus: 'approved',
-        isVerified: true,
-        updatedAt: serverTimestamp(),
-      }));
-    } else {
-      batch.delete(profilePreviewRef);
-    }
-  } else {
-    // Unpublish both full and preview listings when a profile is not approved.
-    batch.delete(publicProfileRef);
-    batch.delete(profilePreviewRef);
-  }
-
   const auditRef = doc(collection(db, 'auditLogs'));
-  batch.set(auditRef, {
+  statusBatch.set(auditRef, {
     action:
       status === 'approved'
         ? 'PROFILE_APPROVED'
@@ -512,7 +418,124 @@ export async function updateProfileApprovalStatusFirestore(
     timestamp: serverTimestamp(),
   });
 
-  await batch.commit();
+  // This commit contains only the registration decision and its audit record.
+  // Public profile validation and preview writes cannot roll it back.
+  await statusBatch.commit();
+
+  if (status !== 'approved') return;
+
+  // Administrators may approve any submitted registration. Public discovery
+  // remains restricted to adult profiles with valid public-facing fields.
+  const age = Number(data.age);
+  const canPublishPublicProfile =
+    Number.isInteger(age) && age >= 18 && age <= 100
+    && ['bride', 'groom'].includes(data.gender)
+    && ['Never Married', 'Divorced', 'Widowed'].includes(data.maritalStatus);
+
+  const publishBatch = writeBatch(db);
+  if (!canPublishPublicProfile) {
+    publishBatch.delete(publicProfileRef);
+    publishBatch.delete(profilePreviewRef);
+    try {
+      await publishBatch.commit();
+    } catch (error) {
+      console.error('Profile approved, but stale public listing cleanup failed.', error);
+    }
+    return;
+  }
+
+  // Publish only the fields needed for member discovery. Private guardian,
+  // contact and identity-document information is excluded.
+  const publicProfile = removeUndefined({
+    userId,
+    candidateName: data.candidateName || '',
+    gender: data.gender || '',
+    age: data.age || 0,
+    height: data.height || '',
+    maritalStatus: data.maritalStatus || '',
+    religion: {
+      ...(typeof data.religion?.sect === 'string' ? { sect: data.religion.sect } : {}),
+      ...(typeof data.religion?.salah === 'string' ? { salah: data.religion.salah } : {}),
+      ...(typeof data.religion?.hijabOrBeard === 'string' ? { hijabOrBeard: data.religion.hijabOrBeard } : {}),
+      ...(typeof data.religion?.quranRecitation === 'string' ? { quranRecitation: data.religion.quranRecitation } : {}),
+      ...(typeof data.religion?.fastingRamadan === 'string' ? { fastingRamadan: data.religion.fastingRamadan } : {}),
+      ...(typeof data.religion?.halalDiet === 'string' ? { halalDiet: data.religion.halalDiet } : {}),
+    },
+    education: data.education || '',
+    profession: data.profession || '',
+    employedIn: data.employedIn || '',
+    annualIncomeRange: data.annualIncomeRange || '',
+    district: data.district || '',
+    mandalCity: data.mandalCity || '',
+    motherTongue: data.motherTongue || '',
+    partnerPreferences: {
+      ...(typeof data.partnerPreferences?.minAge === 'number' ? { minAge: data.partnerPreferences.minAge } : {}),
+      ...(typeof data.partnerPreferences?.maxAge === 'number' ? { maxAge: data.partnerPreferences.maxAge } : {}),
+      ...(typeof data.partnerPreferences?.minHeight === 'string' ? { minHeight: data.partnerPreferences.minHeight } : {}),
+      ...(Array.isArray(data.partnerPreferences?.preferredDistricts) ? { preferredDistricts: data.partnerPreferences.preferredDistricts } : {}),
+      ...(typeof data.partnerPreferences?.educationPreference === 'string' ? { educationPreference: data.partnerPreferences.educationPreference } : {}),
+      ...(typeof data.partnerPreferences?.maritalStatusPreference === 'string' ? { maritalStatusPreference: data.partnerPreferences.maritalStatusPreference } : {}),
+      ...(typeof data.partnerPreferences?.religiosityPreference === 'string' ? { religiosityPreference: data.partnerPreferences.religiosityPreference } : {}),
+    },
+    mustHaves: Array.isArray(data.mustHaves) ? data.mustHaves : [],
+    dealBreakers: Array.isArray(data.dealBreakers) ? data.dealBreakers : [],
+    aboutCandidate: typeof data.aboutCandidate === 'string' ? data.aboutCandidate : '',
+    photos: data.photoPrivacy === 'visible' && Array.isArray(data.photos)
+      ? data.photos.filter((photo: unknown) => typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`))
+      : [],
+    photoPrivacy: data.photoPrivacy === 'visible' ? 'visible' : 'avatar_only',
+    avatarInitials: data.avatarInitials || '',
+    avatarBgColor: data.avatarBgColor || '#047857',
+    documents: [],
+    isVerified: true,
+    approvalStatus: 'approved',
+    createdAt: data.createdAt || serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    favoritesCount: 0,
+    interestsReceivedCount: 0,
+  });
+  publishBatch.set(publicProfileRef, publicProfile);
+
+  const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
+  // The live homepage remains photo-only. This preview continues to carry
+  // consented fields independently for future UI use, without changing UI here.
+  const previewPhotoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
+    ? data.photos.find((photo: unknown) =>
+        typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
+      )
+    : undefined;
+  const previewName = data.publicNameConsent === true
+    && typeof data.candidateName === 'string' && data.candidateName.trim()
+    ? data.candidateName.trim().slice(0, 100)
+    : undefined;
+
+  if (previewPhotoPath || previewName) {
+    publishBatch.set(profilePreviewRef, removeUndefined({
+      gender: data.gender,
+      ageBand,
+      district: typeof data.district === 'string' ? data.district : '',
+      maritalStatus: data.maritalStatus,
+      ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
+      ...(previewName ? { candidateName: previewName } : {}),
+      approvalStatus: 'approved',
+      isVerified: true,
+      updatedAt: serverTimestamp(),
+    }));
+  } else {
+    publishBatch.delete(profilePreviewRef);
+  }
+
+  try {
+    await publishBatch.commit();
+  } catch (error) {
+    // Approval is already saved and audited. Keep it that way, and make the
+    // secondary listing failure visible in diagnostics instead of reporting
+    // a false "approval failed" message to the administrator.
+    console.error('Profile approved, but public listing publication failed.', {
+      userId,
+      error,
+    });
+  }
 }
 
 // --------------------------------------------------
