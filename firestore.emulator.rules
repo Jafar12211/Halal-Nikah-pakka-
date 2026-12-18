@@ -163,7 +163,6 @@ function validUserDocument(item, uid) {
         && request.resource.data.contentType == 'image/webp'
         && request.resource.data.dataUrl is string
         && request.resource.data.dataUrl.matches('data:image/webp;base64,[A-Za-z0-9+/=]+')
-        && request.resource.data.dataUrl.size() <= 850000
         && request.resource.data.byteSize is int
         && request.resource.data.byteSize > 0
         && request.resource.data.byteSize <= 614400
@@ -255,7 +254,7 @@ function validUserDocument(item, uid) {
           'interestsReceivedCount'
         ])
         && data.keys().hasOnly([
-          'userId', 'candidateName', 'gender', 'age', 'height', 'maritalStatus',
+          'userId', 'candidateName', 'namePrivacy', 'gender', 'age', 'height', 'maritalStatus',
           'religion', 'education', 'profession', 'employedIn', 'annualIncomeRange',
           'district', 'mandalCity', 'motherTongue', 'partnerPreferences',
           'mustHaves', 'dealBreakers', 'aboutCandidate', 'photos', 'photoPrivacy',
