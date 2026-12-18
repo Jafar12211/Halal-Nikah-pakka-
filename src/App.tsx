@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { onAuthStateChanged, getIdTokenResult } from 'firebase/auth';
 
 import { HeroSection } from './components/HeroSection';
+import { PublicProfilePreviewCarousel } from './components/PublicProfilePreviewCarousel';
 import { MissionBanner } from './components/MissionBanner';
 import { MembershipPlans } from './components/MembershipPlans';
 import { ProfilesList } from './components/ProfilesList';
@@ -736,6 +737,8 @@ export default function App() {
               onOpenShare={handleOpenShare}
               onSearchClick={handleSearchClick}
             />
+
+            <PublicProfilePreviewCarousel />
 
             <div id="mission-section">
               <MissionBanner
