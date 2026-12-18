@@ -540,6 +540,7 @@ export async function updateProfileApprovalStatusFirestore(
   } else {
     // Unpublish profiles that are not approved.
     batch.delete(publicProfileRef);
+    batch.delete(doc(db, 'profilePreviews', userId));
   }
 
   const auditRef = doc(collection(db, 'auditLogs'));
@@ -565,7 +566,10 @@ export async function updateProfileApprovalStatusFirestore(
 
 export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> {
   const adminUser = await requireAdmin();
-  const registrations = await getDocs(collection(db, 'registrations'));
+  const [registrations, existingPreviews] = await Promise.all([
+    getDocs(collection(db, 'registrations')),
+    getDocs(collection(db, 'profilePreviews')),
+  ]);
   const eligible = registrations.docs.flatMap((entry) => {
     const data = entry.data();
     const userId = entry.id;
@@ -608,10 +612,20 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
     }];
   });
 
-  for (let offset = 0; offset < eligible.length; offset += 400) {
+  const eligibleIds = new Set(eligible.map(({ userId }) => userId));
+  const stalePreviewIds = existingPreviews.docs
+    .map((entry) => entry.id)
+    .filter((userId) => !eligibleIds.has(userId));
+  const operations = [
+    ...eligible.map(({ userId, preview }) => ({ type: 'set' as const, userId, preview })),
+    ...stalePreviewIds.map((userId) => ({ type: 'delete' as const, userId })),
+  ];
+  for (let offset = 0; offset < operations.length; offset += 400) {
     const batch = writeBatch(db);
-    eligible.slice(offset, offset + 400).forEach(({ userId, preview }) => {
-      batch.set(doc(db, 'profilePreviews', userId), preview);
+    operations.slice(offset, offset + 400).forEach((operation) => {
+      const previewRef = doc(db, 'profilePreviews', operation.userId);
+      if (operation.type === 'set') batch.set(previewRef, operation.preview);
+      else batch.delete(previewRef);
     });
     await batch.commit();
   }
