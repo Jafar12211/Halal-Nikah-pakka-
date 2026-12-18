@@ -560,6 +560,74 @@ export async function updateProfileApprovalStatusFirestore(
 }
 
 // --------------------------------------------------
+// ADMIN: REFRESH PUBLIC HOMEPAGE PREVIEWS USING SEPARATE CONSENTS
+// --------------------------------------------------
+
+export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> {
+  const adminUser = await requireAdmin();
+  const registrations = await getDocs(collection(db, 'registrations'));
+  const eligible = registrations.docs.flatMap((entry) => {
+    const data = entry.data();
+    const userId = entry.id;
+    if (
+      data.approvalStatus !== 'approved' ||
+      data.isVerified !== true ||
+      data.candidateConsentConfirmed !== true
+    ) return [];
+
+    const age = Number(data.age);
+    if (!Number.isInteger(age) || age < 18 || age > 100) return [];
+
+    const candidateName = data.namePrivacy === 'visible'
+      && typeof data.candidateName === 'string'
+      && data.candidateName.trim()
+      ? data.candidateName.trim().slice(0, 100)
+      : undefined;
+    const photoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
+      ? data.photos.find((photo: unknown) =>
+          typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
+        )
+      : undefined;
+
+    // Publish only when the candidate has opted into at least one public field.
+    if (!candidateName && !photoPath) return [];
+
+    const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
+    return [{
+      userId,
+      preview: removeUndefined({
+        gender: data.gender,
+        ageBand,
+        district: typeof data.district === 'string' ? data.district.slice(0, 80) : '',
+        ...(candidateName ? { candidateName } : {}),
+        ...(photoPath ? { photoPath } : {}),
+        approvalStatus: 'approved',
+        isVerified: true,
+        updatedAt: serverTimestamp(),
+      }),
+    }];
+  });
+
+  for (let offset = 0; offset < eligible.length; offset += 400) {
+    const batch = writeBatch(db);
+    eligible.slice(offset, offset + 400).forEach(({ userId, preview }) => {
+      batch.set(doc(db, 'profilePreviews', userId), preview);
+    });
+    await batch.commit();
+  }
+
+  const auditRef = doc(collection(db, 'auditLogs'));
+  await setDoc(auditRef, {
+    action: 'PUBLIC_SLIDESHOW_NAMES_REFRESHED',
+    performedBy: adminUser.email,
+    targetId: 'approved-public-previews',
+    details: `Refreshed ${eligible.length} approved previews using independent name and photo consent.`,
+    timestamp: serverTimestamp(),
+  });
+  return eligible.length;
+}
+
+// --------------------------------------------------
 // MEMBER: FIRESTORE-BACKED INTEREST REQUESTS
 // --------------------------------------------------
 
