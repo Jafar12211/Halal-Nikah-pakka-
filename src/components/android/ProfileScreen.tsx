@@ -108,7 +108,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <img
                   src={profilePhotoUrl}
                   alt={myProfile?.candidateName || currentUser.name || 'Your profile photo'}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
               ) : (
                 currentUser.name ? currentUser.name[0].toUpperCase() : 'U'

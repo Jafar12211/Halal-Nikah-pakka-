@@ -54,7 +54,7 @@ const LockedPreviewCard: React.FC<{
       <div className="flex items-center gap-4">
         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-emerald-900/15 bg-gradient-to-br from-emerald-950 to-emerald-700 flex items-center justify-center">
           {photoUrl ? (
-            <img src={photoUrl} alt="Candidate profile photograph" className="h-full w-full object-cover" />
+            <img src={photoUrl} alt="Candidate profile photograph" className="h-full w-full object-contain" />
           ) : (
             <LockKeyhole className="h-7 w-7 text-amber-200" />
           )}
