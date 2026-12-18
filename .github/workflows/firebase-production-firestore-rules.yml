@@ -36,7 +36,7 @@ jobs:
         run: npm ci
 
       - name: Validate Firestore rules against emulator tests
-        run: npx --yes firebase-tools@15.35.0 emulators:exec --only firestore --project nikah-pakka-staging "npm run test:security"
+        run: npx --yes firebase-tools@15.35.0 emulators:exec --only auth,firestore,storage --project nikah-pakka-staging "npm run test:security"
 
       - name: Verify production credential belongs to Nikah Pakka
         shell: bash
