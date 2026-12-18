@@ -99,13 +99,35 @@ function validUserDocument(item, uid) {
 
     // Compressed profile photographs are stored as one small Firestore document
     // per image, avoiding Cloud Storage's hosted Blaze-plan requirement.
+    function approvedPreviewVisible(uid, data) {
+      let registrationPath = /databases/$(database)/documents/registrations/$(uid);
+      return data.approvalStatus == 'approved'
+        && data.isVerified == true
+        && exists(registrationPath)
+        && get(registrationPath).data.approvalStatus == 'approved'
+        && get(registrationPath).data.isVerified == true
+        && get(registrationPath).data.candidateConsentConfirmed == true
+        && (!('candidateName' in data)
+          || get(registrationPath).data.namePrivacy == 'visible')
+        && (!('photoPath' in data)
+          || (
+            get(registrationPath).data.photoPrivacy == 'visible'
+            && get(registrationPath).data.photos is list
+            && get(registrationPath).data.photos.hasAny([data.photoPath])
+          ));
+    }
+
     function approvedPhotoVisible(uid, photoId) {
       let previewPath = /databases/$(database)/documents/profilePreviews/$(uid);
+      let registrationPath = /databases/$(database)/documents/registrations/$(uid);
       let photoPath = 'profilePhotos/' + uid + '/' + photoId;
       return exists(previewPath)
-        && get(previewPath).data.approvalStatus == 'approved'
-        && get(previewPath).data.isVerified == true
-        && get(previewPath).data.photoPath == photoPath;
+        && exists(registrationPath)
+        && approvedPreviewVisible(uid, get(previewPath).data)
+        && get(previewPath).data.photoPath == photoPath
+        && get(registrationPath).data.photoPrivacy == 'visible'
+        && get(registrationPath).data.photos is list
+        && get(registrationPath).data.photos.hasAny([photoPath]);
     }
 
     // Government ID images are stored as compressed private Firestore documents
@@ -276,8 +298,7 @@ function validUserDocument(item, uid) {
 
     // Public preview exposes only age band, district, and independently consented name/photo fields.
     match /profilePreviews/{uid} {
-      allow read: if resource.data.approvalStatus == 'approved'
-        && resource.data.isVerified == true;
+      allow read: if approvedPreviewVisible(uid, resource.data);
       allow create, update: if admin()
         && exists(/databases/$(database)/documents/registrations/$(uid))
         && get(/databases/$(database)/documents/registrations/$(uid)).data.approvalStatus == 'approved'
