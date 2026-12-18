@@ -163,6 +163,7 @@ function validUserDocument(item, uid) {
         && request.resource.data.contentType == 'image/webp'
         && request.resource.data.dataUrl is string
         && request.resource.data.dataUrl.matches('data:image/webp;base64,[A-Za-z0-9+/=]+')
+        && request.resource.data.dataUrl.size() <= 850000
         && request.resource.data.byteSize is int
         && request.resource.data.byteSize > 0
         && request.resource.data.byteSize <= 614400
@@ -320,7 +321,10 @@ function validUserDocument(item, uid) {
 
     // Public preview exposes only age band, district, and independently consented name/photo fields.
     match /profilePreviews/{uid} {
-      allow read: if approvedPreviewVisible(uid, resource.data);
+      // Public reads are limited to this small preview document. Admin-only writes validate
+      // the source registration and each independently selected consent field.
+      allow read: if resource.data.approvalStatus == 'approved'
+        && resource.data.isVerified == true;
       allow create, update: if admin()
         && exists(/databases/$(database)/documents/registrations/$(uid))
         && get(/databases/$(database)/documents/registrations/$(uid)).data.approvalStatus == 'approved'
