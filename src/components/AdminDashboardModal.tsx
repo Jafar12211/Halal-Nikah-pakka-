@@ -16,7 +16,6 @@ import {
   Camera,
   Star,
   ExternalLink,
-  RefreshCw,
   Sparkles,
   FileCheck,
   Check,
@@ -27,7 +26,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, AuditLog, UserAccount, ValidGovtDocType } from '../types/database';
 
-import { fetchAllRegistrations, fetchAdminAuditLogs, updateProfileApprovalStatusFirestore, verifyGovernmentDocumentFirestore, refreshApprovedSlideshowNamesFirestore } from '../services/firestoreService';
+import { fetchAllRegistrations, fetchAdminAuditLogs, updateProfileApprovalStatusFirestore, verifyGovernmentDocumentFirestore } from '../services/firestoreService';
 import { getStorageFileBlob } from '../services/firebaseStorageService';
 import { isAdminUser } from '../utils/admin';
 import { PaymentRequestsAdminPanel } from './PaymentRequestsAdminPanel';
@@ -68,7 +67,6 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [documentPreviewUrls, setDocumentPreviewUrls] = useState<Record<string, string>>({});
   const [photoPreviewUrls, setPhotoPreviewUrls] = useState<Record<string, string>>({});
   const [documentActionBusy, setDocumentActionBusy] = useState<string | null>(null);
-  const [refreshingSlideshowNames, setRefreshingSlideshowNames] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !isAdminUser(currentUser)) return;
@@ -130,23 +128,6 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       objectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
     };
   }, [isOpen, currentUser?.id, currentUser?.role, profiles]);
-
-  const handleRefreshSlideshowNames = async () => {
-    if (refreshingSlideshowNames) return;
-    setRefreshingSlideshowNames(true);
-    setErrorMessage(null);
-    try {
-      const refreshedCount = await refreshApprovedSlideshowNamesFirestore();
-      onProfileStatusChanged();
-      setStatusMessage(`Homepage slideshow refreshed for ${refreshedCount} approved photo-consented profile(s).`);
-      window.setTimeout(() => setStatusMessage(null), 5000);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown Firebase error';
-      setErrorMessage(`Could not refresh homepage slideshow: ${message}`);
-    } finally {
-      setRefreshingSlideshowNames(false);
-    }
-  };
 
   if (!isOpen || !isAdminUser(currentUser)) return null;
 
@@ -356,15 +337,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <p className="mt-1 text-sm font-semibold text-white">Platform oversight</p>
                 <p className="mt-0.5 text-[10px] text-emerald-100/70">Secure role-based access</p>
               </div>
-              <button
-                type="button"
-                onClick={handleRefreshSlideshowNames}
-                disabled={refreshingSlideshowNames}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-200/50 bg-emerald-950/70 px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-emerald-900 disabled:opacity-60"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshingSlideshowNames ? 'animate-spin' : ''}`} />
-                {refreshingSlideshowNames ? 'Refreshing homepage…' : 'Refresh homepage slideshow'}
-              </button>
+
             </div>
           </div>
         </section>
