@@ -326,6 +326,34 @@ test("Non-admin members cannot publish public profiles", async () => {
   ));
 });
 
+test("Hidden candidate names cannot be published as real names", async () => {
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  const hiddenNameProfile = {
+    ...validPublicProfile("member1"),
+    candidateName: "Approved Test Member",
+    namePrivacy: "hidden"
+  };
+  await assertFails(setDoc(doc(adminDb, "publicProfiles/member1"), hiddenNameProfile));
+});
+
+test("A candidate may keep their name hidden while separately allowing a visible photo", async () => {
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  const hiddenNameVisiblePhoto = {
+    ...validPublicProfile("member1"),
+    candidateName: "Verified member",
+    namePrivacy: "hidden",
+    photoPrivacy: "visible",
+    photos: ["profilePhotos/member1/photo.webp"]
+  };
+  await assertSucceeds(setDoc(doc(adminDb, "publicProfiles/member1"), hiddenNameVisiblePhoto));
+});
+
 test("Signed-out visitors cannot read approved public profiles", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "publicProfiles/member1"), validPublicProfile("member1"));
