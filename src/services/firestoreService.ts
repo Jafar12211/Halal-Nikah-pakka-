@@ -581,6 +581,7 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
 
     const age = Number(data.age);
     if (!Number.isInteger(age) || age < 18 || age > 100) return [];
+    if (!['groom', 'bride'].includes(data.gender) || typeof data.district !== 'string' || !data.district.trim()) return [];
 
     const candidateName = data.namePrivacy === 'visible'
       && typeof data.candidateName === 'string'
