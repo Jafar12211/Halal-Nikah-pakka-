@@ -1123,11 +1123,11 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                   <strong className="text-stone-900">Name Display Preference</strong>
                   <p className="text-stone-600">Choose separately whether your candidate name may appear on approved public match cards and the homepage slideshow. This setting does not change your photo preference.</p>
                   <label className="flex gap-2 items-center cursor-pointer">
-                    <input type="radio" name="namePrivacy" value="hidden" checked={namePrivacy === 'hidden'} onChange={() => setNamePrivacy('hidden')} />
+                    <input type="radio" name="namePrivacy" value="hidden" checked={namePrivacy === 'hidden'} onChange={() => { setNamePrivacy('hidden'); setCandidateConsentConfirmed(false); }} />
                     <span>Keep my name private — show “Verified member” instead</span>
                   </label>
                   <label className="flex gap-2 items-center cursor-pointer">
-                    <input type="radio" name="namePrivacy" value="visible" checked={namePrivacy === 'visible'} onChange={() => setNamePrivacy('visible')} />
+                    <input type="radio" name="namePrivacy" value="visible" checked={namePrivacy === 'visible'} onChange={() => { setNamePrivacy('visible'); setCandidateConsentConfirmed(false); }} />
                     <span>Show my candidate name on approved public previews</span>
                   </label>
                 </div>
@@ -1155,7 +1155,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                         name="photoPrivacy"
                         value={option.value}
                         checked={photoPrivacy === option.value}
-                        onChange={() => setPhotoPrivacy(option.value as UserProfile['photoPrivacy'])}
+                        onChange={() => { setPhotoPrivacy(option.value as UserProfile['photoPrivacy']); setCandidateConsentConfirmed(false); }}
                       />
                       <span>{option.label}</span>
                     </label>
