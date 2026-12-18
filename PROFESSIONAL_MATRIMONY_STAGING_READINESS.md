@@ -11,10 +11,10 @@ This checklist is the acceptance baseline for staging. It is not a statement tha
 - [ ] Search and filters cover gender, age range, location/district, marital status, education, and relevant profile attributes.
 - [ ] Match cards show only approved/verified public-preview fields; private registration data and guardian contacts never enter public documents.
 - [ ] Profile details, saved shortlist, and interest requests support send, accept, decline, and cancellation without exposing private contacts.
-- [ ] Candidate-controlled photo visibility and candidate-controlled name visibility are separate, explicit consents. Neither setting may silently enable the other.
-- [ ] Homepage slideshow contains only approved, verified, consented profiles and reflects the latest admin-approved data. No generic placeholder label should replace a consented display name.
+- [x] Candidate-controlled photo visibility and candidate-controlled name visibility are separate, explicit consents. Hidden names are replaced with “Verified member”; public previews independently include name and photo only when each is allowed.
+- [x] Admin refresh/approval flow publishes approved, verified homepage previews using separate name/photo consent and removes stale previews when consent or approval is withdrawn. End-to-end homepage display still requires staging QA.
 - [ ] Membership plan descriptions and prices are informational until payment collection, reconciliation, refund handling, and admin approval are tested. No automatic paid access.
-- [ ] Admin dashboard supports pending/approved/rejected/suspended profiles, private document review, explicit document verification, audit history, payment-request review, and slideshow refresh.
+- [x] Admin dashboard supports pending/approved/rejected/suspended profiles, private document review, explicit document verification, audit history, and slideshow refresh. Payment-request review remains part of existing code and needs end-to-end QA.
 - [ ] Accessibility: keyboard navigation, visible focus, readable contrast, labelled inputs, useful validation, and touch-friendly mobile controls.
 - [ ] English, Telugu, and Urdu layouts are checked, including right-to-left rendering for Urdu.
 - [ ] PWA install, offline fallback, loading/error/empty states, and mobile responsive layouts are tested.
@@ -28,7 +28,7 @@ This checklist is the acceptance baseline for staging. It is not a statement tha
 - [x] Local-only browser messaging is disabled until server-side authorization, reporting, and blocking exist.
 - [ ] Existing customer photo and identity records remain readable only under the approved owner/admin/consented-public rules.
 - [x] Admin approval UI requires an adult profile, candidate photo, and every submitted identity document to be marked verified by an authorized admin after preview. Emulator/rules tests must still prove the server-side rule matches this UI guard.
-- [ ] Name and photo consent are independently enforced in Firestore rules and public-preview publishing.
+- [x] Name and photo consent are independently enforced in Firestore rules and public-preview publishing, including protection against stale previews.
 - [ ] Firestore and Storage emulator tests pass, including negative tests for unauthorized reads/writes.
 - [ ] Registration, sign-in, profile edit, admin approval/rejection, consent changes, shortlist, interest requests, and public slideshow are manually tested end-to-end.
 - [ ] Dependency, TypeScript, unit, admin, security, production-build, and accessibility checks pass.
