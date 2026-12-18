@@ -165,7 +165,7 @@ Profile listed on Nikah Pakka. Identity documents have not been verified through
                     <img
                       src={(() => { const photo = profile.photos[selectedPhotoIndex] || profile.photos[0]; return photo.startsWith('http') ? photo : photoUrls[photo] || ''; })()}
                       alt={profile.candidateName}
-                      className={`w-full h-full object-cover transition-all ${
+                      className={`w-full h-full object-contain transition-all ${
                         profile.photoPrivacy !== 'visible'
                           ? 'blur-xs scale-105'
                           : ''
@@ -274,7 +274,7 @@ Profile listed on Nikah Pakka. Identity documents have not been verified through
                     <img
                       src={picUrl.startsWith('http') ? picUrl : photoUrls[picUrl] || ''}
                       alt={`Candidate picture ${idx + 1}`}
-                      className={`w-14 h-14 sm:w-16 sm:h-16 object-cover ${
+                      className={`w-14 h-14 sm:w-16 sm:h-16 object-contain ${
                         profile.photoPrivacy !== 'visible'
                           ? 'blur-[1.5px]'
                           : ''
