@@ -100,15 +100,12 @@ function validUserDocument(item, uid) {
     // Compressed profile photographs are stored as one small Firestore document
     // per image, avoiding Cloud Storage's hosted Blaze-plan requirement.
     function approvedPhotoVisible(uid, photoId) {
-      let profilePath = /databases/$(database)/documents/publicProfiles/$(uid);
+      let previewPath = /databases/$(database)/documents/profilePreviews/$(uid);
       let photoPath = 'profilePhotos/' + uid + '/' + photoId;
-      return signedIn()
-        && exists(profilePath)
-        && get(profilePath).data.approvalStatus == 'approved'
-        && get(profilePath).data.isVerified == true
-        && get(profilePath).data.photoPrivacy == 'visible'
-        && get(profilePath).data.photos is list
-        && get(profilePath).data.photos.hasAny([photoPath]);
+      return exists(previewPath)
+        && get(previewPath).data.approvalStatus == 'approved'
+        && get(previewPath).data.isVerified == true
+        && get(previewPath).data.photoPath == photoPath;
     }
 
     // Government ID images are stored as compressed private Firestore documents
@@ -277,25 +274,41 @@ function validUserDocument(item, uid) {
       allow delete: if admin() || owner(uid);
     }
 
-    // Minimal approved-profile preview. No candidate name, exact age, photo,
-    // contact, family, education, or employment information is exposed.
+    // Public preview exposes only age band, district, and independently consented name/photo fields.
     match /profilePreviews/{uid} {
-      allow read: if signedIn() && resource.data.approvalStatus == 'approved';
+      allow read: if resource.data.approvalStatus == 'approved'
+        && resource.data.isVerified == true;
       allow create, update: if admin()
+        && exists(/databases/$(database)/documents/registrations/$(uid))
+        && get(/databases/$(database)/documents/registrations/$(uid)).data.approvalStatus == 'approved'
+        && get(/databases/$(database)/documents/registrations/$(uid)).data.isVerified == true
+        && get(/databases/$(database)/documents/registrations/$(uid)).data.candidateConsentConfirmed == true
         && request.resource.data.keys().hasAll([
           'gender', 'ageBand', 'district', 'approvalStatus', 'isVerified', 'updatedAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'gender', 'ageBand', 'district', 'approvalStatus', 'isVerified', 'updatedAt'
+          'gender', 'ageBand', 'district', 'candidateName', 'photoPath', 'approvalStatus', 'isVerified', 'updatedAt'
         ])
-        && request.resource.data.gender in ['bride', 'groom']
+        && request.resource.data.gender == get(/databases/$(database)/documents/registrations/$(uid)).data.gender
         && request.resource.data.ageBand is string
         && request.resource.data.ageBand.size() <= 16
-        && request.resource.data.district is string
-        && request.resource.data.district.size() <= 80
+        && request.resource.data.district == get(/databases/$(database)/documents/registrations/$(uid)).data.district
         && request.resource.data.approvalStatus == 'approved'
         && request.resource.data.isVerified == true
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (!('candidateName' in request.resource.data)
+          || (
+            get(/databases/$(database)/documents/registrations/$(uid)).data.namePrivacy == 'visible'
+            && request.resource.data.candidateName is string
+            && request.resource.data.candidateName == get(/databases/$(database)/documents/registrations/$(uid)).data.candidateName
+          ))
+        && (!('photoPath' in request.resource.data)
+          || (
+            get(/databases/$(database)/documents/registrations/$(uid)).data.photoPrivacy == 'visible'
+            && get(/databases/$(database)/documents/registrations/$(uid)).data.photos is list
+            && get(/databases/$(database)/documents/registrations/$(uid)).data.photos.hasAny([request.resource.data.photoPath])
+            && request.resource.data.photoPath.matches('profilePhotos/' + uid + '/[^/]+')
+          ));
       allow delete: if admin() || owner(uid);
     }
 
@@ -363,7 +376,7 @@ function validUserDocument(item, uid) {
       allow create: if admin()
         && request.resource.data.performedBy == request.auth.token.email
         && request.resource.data.targetId is string
-        && request.resource.data.action in ['PROFILE_APPROVED', 'PROFILE_REJECTED', 'PROFILE_SUSPENDED', 'DOCUMENT_VERIFIED']
+        && request.resource.data.action in ['PROFILE_APPROVED', 'PROFILE_REJECTED', 'PROFILE_SUSPENDED', 'DOCUMENT_VERIFIED', 'PUBLIC_SLIDESHOW_NAMES_REFRESHED']
         && request.resource.data.details is string;
       allow update, delete: if false;
     }
