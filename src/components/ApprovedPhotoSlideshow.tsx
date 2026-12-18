@@ -99,11 +99,6 @@ export const ApprovedPhotoSlideshow: React.FC<ApprovedPhotoSlideshowProps> = ({ 
                   <ApprovedPhoto key={current.id} photoPath={current.photoPath} language={language} />
                 )}
               </div>
-              {(current?.photoPath && current?.candidateName) && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-5 pb-4 pt-12">
-                  <p className="text-sm font-semibold text-white">{current.candidateName}</p>
-                </div>
-              )}
               {displayPreviews.length > 1 && (
                 <>
                   <button type="button" onClick={showPrevious} aria-label={isTelugu ? 'మునుపటి ప్రొఫైల్' : 'Previous profile'} className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-stone-900 shadow-md transition hover:bg-white"><ChevronLeft className="h-6 w-6" /></button>
