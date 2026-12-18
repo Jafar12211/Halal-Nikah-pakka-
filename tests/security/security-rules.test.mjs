@@ -633,6 +633,15 @@ test("Other members cannot read an unapproved Firestore profile photo", async ()
 
 test("Only photo paths explicitly published in approved previews are publicly readable", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      photoPrivacy: "visible",
+      namePrivacy: "hidden",
+      district: "Yanam (Puducherry)",
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
     await setDoc(doc(context.firestore(), "profilePreviews/member1"), {
       gender: "groom",
       ageBand: "25-29",
