@@ -52,9 +52,9 @@ const ApprovedPhoto: React.FC<{ photoPath: string; language: LanguageCode }> = (
 
 export const ApprovedPhotoSlideshow: React.FC<ApprovedPhotoSlideshowProps> = ({ previews, language, onOpenRegister }) => {
   const isTelugu = language === 'te';
-  // Name-only and photo-only previews are both valid; records without either field are excluded.
+  // Public homepage slideshow intentionally displays consented photos only, without candidate names.
   const displayPreviews = useMemo(
-    () => previews.filter((preview) => Boolean(preview.photoPath || preview.candidateName?.trim())),
+    () => previews.filter((preview) => Boolean(preview.photoPath)),
     [previews],
   );
   const [activeIndex, setActiveIndex] = useState(0);
@@ -81,28 +81,22 @@ export const ApprovedPhotoSlideshow: React.FC<ApprovedPhotoSlideshowProps> = ({ 
           <h2 className="font-serif text-2xl font-bold text-stone-900 sm:text-3xl">{isTelugu ? 'మా కమ్యూనిటీని కలవండి' : 'Meet our community'}</h2>
           <p className="mx-auto mt-2 max-w-2xl text-sm text-stone-600">
             {isTelugu
-              ? 'పేరు లేదా ఫోటోను పంచుకోవడానికి విడిగా అనుమతి ఇచ్చిన, అడ్మిన్ ఆమోదించిన ప్రొఫైళ్లు మాత్రమే ఇక్కడ కనిపిస్తాయి. పూర్తి బయోడేటా మరియు సంప్రదింపు వివరాలు గోప్యంగా ఉంటాయి.'
-              : 'Only administrator-approved candidates who separately consent to share their name or photo appear here. Full biodata and contact details remain private.'}
+              ? 'ఫోటో ప్రదర్శనకు అనుమతి ఇచ్చిన అడ్మిన్ ఆమోదిత అభ్యర్థుల ఫోటోలు మాత్రమే ఇక్కడ కనిపిస్తాయి. పేర్లు, పూర్తి బయోడేటా మరియు సంప్రదింపు వివరాలు గోప్యంగా ఉంటాయి.'
+              : 'Only administrator-approved candidates who consent to display their photo appear here. Candidate names, full biodata and contact details remain private.'}
           </p>
         </div>
 
         {displayPreviews.length === 0 ? (
           <div className="mx-auto flex min-h-[220px] max-w-2xl flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-10 text-center">
             <ImageOff className="mb-3 h-8 w-8 text-stone-400" />
-            <p className="text-sm text-stone-600">{isTelugu ? 'పేరు లేదా ఫోటో పంచుకోవడానికి అనుమతి ఇచ్చిన ఆమోదిత ప్రొఫైళ్లు అందుబాటులోకి వచ్చినప్పుడు ఇక్కడ కనిపిస్తాయి.' : 'Approved profiles will appear here when candidates consent to share their name or photo.'}</p>
+            <p className="text-sm text-stone-600">{isTelugu ? 'ఫోటో ప్రదర్శనకు అనుమతి ఇచ్చిన ఆమోదిత అభ్యర్థుల ఫోటోలు అందుబాటులోకి వచ్చినప్పుడు ఇక్కడ కనిపిస్తాయి.' : 'Approved photos will appear here when candidates consent to display their photo.'}</p>
           </div>
         ) : (
           <div className="mx-auto max-w-2xl">
             <div className="relative overflow-hidden rounded-3xl border border-stone-200 bg-stone-100 shadow-lg">
               <div className="aspect-[4/3] w-full">
-                {current?.photoPath ? (
+                {current?.photoPath && (
                   <ApprovedPhoto key={current.id} photoPath={current.photoPath} language={language} />
-                ) : (
-                  <div className="flex h-full min-h-[260px] w-full flex-col items-center justify-center bg-gradient-to-br from-emerald-950 to-emerald-700 px-6 text-center text-white">
-                    <ShieldCheck className="mb-3 h-10 w-10 text-amber-300" />
-                    <p className="font-serif text-2xl font-bold">{current?.candidateName}</p>
-                    <p className="mt-2 text-xs text-emerald-100">{isTelugu ? 'పేరు పంచుకోవడానికి అనుమతి ఇచ్చిన అభ్యర్థి' : 'Candidate has consented to share their name'}</p>
-                  </div>
                 )}
               </div>
               {(current?.photoPath && current?.candidateName) && (
