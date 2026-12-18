@@ -101,6 +101,8 @@ export interface UserProfile {
   };
   photos: string[];
   photoPrivacy: 'visible' | 'blurred_until_request' | 'avatar_only';
+  /** Candidate-controlled public name display; defaults to hidden for older records. */
+  namePrivacy?: 'visible' | 'hidden';
   avatarInitials: string;
   avatarBgColor: string;
   documents: DocumentRecord[];
