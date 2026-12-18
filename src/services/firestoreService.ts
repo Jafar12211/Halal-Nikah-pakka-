@@ -432,25 +432,66 @@ export async function updateProfileApprovalStatusFirestore(
     && ['bride', 'groom'].includes(data.gender)
     && ['Never Married', 'Divorced', 'Widowed'].includes(data.maritalStatus);
 
-  const publishBatch = writeBatch(db);
   if (!canPublishPublicProfile) {
-    publishBatch.delete(publicProfileRef);
-    publishBatch.delete(profilePreviewRef);
+    const cleanupBatch = writeBatch(db);
+    cleanupBatch.delete(publicProfileRef);
+    cleanupBatch.delete(profilePreviewRef);
     try {
-      await publishBatch.commit();
+      await cleanupBatch.commit();
     } catch (error) {
-      console.error('Profile approved, but stale public listing cleanup failed.', error);
+      console.error('Profile approved, but ineligible public listing cleanup failed.', error);
     }
     return;
   }
 
-  // Publish only the fields needed for member discovery. Private guardian,
-  // contact and identity-document information is excluded.
+  const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
+  // Publish the minimal homepage preview independently. A failure while
+  // validating full member biodata must never block the public photo slideshow.
+  const previewPhotoPath = data.candidateConsentConfirmed === true
+    && data.photoPrivacy === 'visible'
+    && Array.isArray(data.photos)
+    ? data.photos.find((photo: unknown) =>
+        typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
+      )
+    : undefined;
+  const previewName = data.publicNameConsent === true
+    && typeof data.candidateName === 'string' && data.candidateName.trim()
+    ? data.candidateName.trim().slice(0, 100)
+    : undefined;
+
+  const previewBatch = writeBatch(db);
+  if (previewPhotoPath || previewName) {
+    previewBatch.set(profilePreviewRef, removeUndefined({
+      gender: data.gender,
+      ageBand,
+      district: typeof data.district === 'string' ? data.district : '',
+      maritalStatus: data.maritalStatus,
+      ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
+      ...(previewName ? { candidateName: previewName } : {}),
+      approvalStatus: 'approved',
+      isVerified: true,
+      updatedAt: serverTimestamp(),
+    }));
+  } else {
+    previewBatch.delete(profilePreviewRef);
+  }
+
+  try {
+    await previewBatch.commit();
+  } catch (error) {
+    console.error('Profile approved, but homepage preview publication failed.', {
+      userId,
+      error,
+    });
+  }
+
+  // Publish full member biodata separately. It remains membership-gated and
+  // cannot prevent a consented minimal homepage preview from being published.
   const publicProfile = removeUndefined({
     userId,
     candidateName: data.candidateName || '',
     gender: data.gender || '',
-    age: data.age || 0,
+    age,
     height: data.height || '',
     maritalStatus: data.maritalStatus || '',
     religion: {
@@ -494,44 +535,11 @@ export async function updateProfileApprovalStatusFirestore(
     favoritesCount: 0,
     interestsReceivedCount: 0,
   });
-  publishBatch.set(publicProfileRef, publicProfile);
-
-  const ageBand = age < 25 ? '18-24' : age >= 60 ? '60+' : `${Math.floor(age / 5) * 5}-${Math.floor(age / 5) * 5 + 4}`;
-  // The live homepage remains photo-only. This preview continues to carry
-  // consented fields independently for future UI use, without changing UI here.
-  const previewPhotoPath = data.photoPrivacy === 'visible' && Array.isArray(data.photos)
-    ? data.photos.find((photo: unknown) =>
-        typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`)
-      )
-    : undefined;
-  const previewName = data.publicNameConsent === true
-    && typeof data.candidateName === 'string' && data.candidateName.trim()
-    ? data.candidateName.trim().slice(0, 100)
-    : undefined;
-
-  if (previewPhotoPath || previewName) {
-    publishBatch.set(profilePreviewRef, removeUndefined({
-      gender: data.gender,
-      ageBand,
-      district: typeof data.district === 'string' ? data.district : '',
-      maritalStatus: data.maritalStatus,
-      ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
-      ...(previewName ? { candidateName: previewName } : {}),
-      approvalStatus: 'approved',
-      isVerified: true,
-      updatedAt: serverTimestamp(),
-    }));
-  } else {
-    publishBatch.delete(profilePreviewRef);
-  }
 
   try {
-    await publishBatch.commit();
+    await setDoc(publicProfileRef, publicProfile);
   } catch (error) {
-    // Approval is already saved and audited. Keep it that way, and make the
-    // secondary listing failure visible in diagnostics instead of reporting
-    // a false "approval failed" message to the administrator.
-    console.error('Profile approved, but public listing publication failed.', {
+    console.error('Profile approved and homepage preview processed, but full member listing publication failed.', {
       userId,
       error,
     });
