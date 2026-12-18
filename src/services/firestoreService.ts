@@ -557,13 +557,20 @@ export async function refreshApprovedSlideshowNamesFirestore(): Promise<number> 
     }];
   });
 
-  // Rebuild eligible previews so old names are removed when a candidate has
-  // not separately consented to public name display.
+  // Rebuild eligible previews and remove stale entries when consent is withdrawn.
+  const eligibleIds = new Set(eligible.map(({ userId }) => userId));
   for (let offset = 0; offset < eligible.length; offset += 400) {
     const batch = writeBatch(db);
     eligible.slice(offset, offset + 400).forEach(({ userId, preview }) => {
       batch.set(doc(db, 'profilePreviews', userId), preview);
     });
+    await batch.commit();
+  }
+  const existingPreviews = await getDocs(collection(db, 'profilePreviews'));
+  const stalePreviews = existingPreviews.docs.filter((entry) => !eligibleIds.has(entry.id));
+  for (let offset = 0; offset < stalePreviews.length; offset += 400) {
+    const batch = writeBatch(db);
+    stalePreviews.slice(offset, offset + 400).forEach((entry) => batch.delete(entry.ref));
     await batch.commit();
   }
 
