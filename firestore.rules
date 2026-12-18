@@ -302,8 +302,7 @@ function validUserDocument(item, uid) {
         && (!('candidateName' in request.resource.data)
           || (request.resource.data.candidateName is string
             && request.resource.data.candidateName.size() > 0
-            && request.resource.data.candidateName.size() <= 100
-            && 'photoPath' in request.resource.data))
+            && request.resource.data.candidateName.size() <= 100))
         && (!('photoPath' in request.resource.data)
           || (request.resource.data.photoPath is string
             && request.resource.data.photoPath.matches('profilePhotos/' + uid + '/[^/]+')))
