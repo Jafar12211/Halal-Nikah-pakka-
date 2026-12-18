@@ -701,6 +701,60 @@ test("Public preview publishing enforces independent name and photo consent", as
   await assertSucceeds(getDoc(doc(publicDb, "profilePreviews/member1")));
 });
 
+test("A candidate can publish a photo while keeping their name hidden", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      namePrivacy: "hidden",
+      photoPrivacy: "visible",
+      district: "Yanam (Puducherry)",
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+  });
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  await assertSucceeds(setDoc(doc(adminDb, "profilePreviews/member1"), {
+    gender: "groom",
+    ageBand: "25-29",
+    district: "Yanam (Puducherry)",
+    photoPath: "profilePhotos/member1/photo.webp",
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("A candidate can publish their name while keeping their photo hidden", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      namePrivacy: "visible",
+      photoPrivacy: "avatar_only",
+      district: "Yanam (Puducherry)",
+      photos: []
+    });
+  });
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  await assertSucceeds(setDoc(doc(adminDb, "profilePreviews/member1"), {
+    gender: "groom",
+    ageBand: "25-29",
+    district: "Yanam (Puducherry)",
+    candidateName: "Test Member",
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp()
+  }));
+});
+
 test("Public preview cannot publish a name when name consent is hidden", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "registrations/member1"), {
