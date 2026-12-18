@@ -101,6 +101,8 @@ export interface UserProfile {
   };
   photos: string[];
   photoPrivacy: 'visible' | 'blurred_until_request' | 'avatar_only';
+  /** Candidate-controlled public name display; defaults to hidden for older records. */
+  namePrivacy?: 'visible' | 'hidden';
   avatarInitials: string;
   avatarBgColor: string;
   documents: DocumentRecord[];
@@ -162,7 +164,7 @@ export interface Conversation {
 
 export interface AuditLog {
   id: string;
-  action: 'PROFILE_APPROVED' | 'PROFILE_REJECTED' | 'PROFILE_SUSPENDED' | 'DOCUMENT_VERIFIED' | 'USER_LOGIN' | 'INTEREST_EXPRESSED';
+  action: 'PROFILE_APPROVED' | 'PROFILE_REJECTED' | 'PROFILE_SUSPENDED' | 'DOCUMENT_VERIFIED' | 'USER_LOGIN' | 'INTEREST_EXPRESSED' | 'PUBLIC_SLIDESHOW_NAMES_REFRESHED';
   performedBy: string;
   targetId: string;
   details: string;

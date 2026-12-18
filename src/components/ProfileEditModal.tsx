@@ -101,6 +101,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const [guardianPhone, setGuardianPhone] = useState('');
   const [photoPrivacy, setPhotoPrivacy] =
     useState<UserProfile['photoPrivacy']>('blurred_until_request');
+  const [namePrivacy, setNamePrivacy] = useState<NonNullable<UserProfile['namePrivacy']>>('hidden');
   const [candidateConsentConfirmed, setCandidateConsentConfirmed] = useState(false);
 
   // Compressed profile photos are stored in private Firestore photo documents; only paths are persisted.
@@ -207,6 +208,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
         setGuardianPhone(data.guardianWaliContact?.phone || '');
 
         setPhotoPrivacy(data.photoPrivacy || 'blurred_until_request');
+        setNamePrivacy(data.namePrivacy === 'visible' ? 'visible' : 'hidden');
         setCandidateConsentConfirmed(data.candidateConsentConfirmed === true);
 
         setPhotos((data.photos || []).filter((photo) => typeof photo === 'string' && !photo.startsWith('data:')));
@@ -337,7 +339,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
 
       candidateName: candidateName.trim(),
       candidateConsentConfirmed: true,
-      candidateConsentAt: existingProfile?.candidateConsentAt || new Date().toISOString(),
+      candidateConsentAt: new Date().toISOString(),
       gender,
       dob: existingProfile?.dob || '',
       age: Number(age),
@@ -405,6 +407,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
 
       photos: safePhotos,
       photoPrivacy,
+      namePrivacy,
       avatarInitials: initials || 'NP',
       avatarBgColor: gender === 'bride' ? '#047857' : '#0284c7',
 
@@ -1086,8 +1089,8 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                     </label>
                   ) : (
                     <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs">
-                      <p className="font-semibold">Photo uploads are available on staging.</p>
-                      <p className="text-[11px] text-amber-800 mt-0.5">Choose up to five photos. Each is compressed before being saved securely.</p>
+                      <p className="font-semibold">New photo uploads are disabled on hosted staging.</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">Use the local Firebase Emulators for upload testing. Existing saved photos remain subject to your display preference.</p>
                     </div>
                   )}
                 </div>
@@ -1101,12 +1104,32 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                     </select>
                     <input className={inputClass} value={maskedDocumentId} onChange={(e) => setMaskedDocumentId(e.target.value)} placeholder="Masked ID (e.g. XXXX-1234)" maxLength={32} />
                   </div>
-                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-800 text-white font-semibold cursor-pointer">
-                    <Lock className="w-4 h-4" /> {uploadingDocument ? 'Uploading...' : 'Upload private ID image'}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingDocument} onChange={handleDocumentUpload} className="sr-only" />
-                  </label>
-                  <p className="text-[11px] text-stone-500">JPG, PNG or WEBP image up to 5 MB. It is compressed and stored privately in Firestore; PDF uploads are not supported on the free plan.</p>
+                  {isPhotoUploadEnabled() ? (
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-800 text-white font-semibold cursor-pointer">
+                      <Lock className="w-4 h-4" /> {uploadingDocument ? 'Uploading...' : 'Upload private ID image'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingDocument} onChange={handleDocumentUpload} className="sr-only" />
+                    </label>
+                  ) : (
+                    <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs">
+                      <p className="font-semibold">New identity-document uploads are disabled on hosted staging.</p>
+                      <p className="mt-1">Use the local Firebase Emulators for upload testing. Existing ID records remain private to the owner and authorized administrators.</p>
+                    </div>
+                  )}
+                  <p className="text-[11px] text-stone-500">Local emulator tests accept JPG, PNG or WEBP images up to 5 MB. Do not send identity documents through WhatsApp or email.</p>
                   {documents.map((item) => <div key={item.id} className="text-xs rounded bg-stone-50 p-2 flex justify-between gap-2"><span>{item.type} · {item.maskedId} · {item.fileName}</span><strong className={item.verified ? 'text-emerald-700' : 'text-amber-700'}>{item.verified ? 'Verified' : 'Pending review'}</strong></div>)}
+                </div>
+
+                <div className="border border-stone-200 rounded-xl p-4 space-y-3">
+                  <strong className="text-stone-900">Name Display Preference</strong>
+                  <p className="text-stone-600">Choose separately whether your candidate name may appear on approved public match cards and the homepage slideshow. This setting does not change your photo preference.</p>
+                  <label className="flex gap-2 items-center cursor-pointer">
+                    <input type="radio" name="namePrivacy" value="hidden" checked={namePrivacy === 'hidden'} onChange={() => { setNamePrivacy('hidden'); setCandidateConsentConfirmed(false); }} />
+                    <span>Keep my name private — show “Verified member” instead</span>
+                  </label>
+                  <label className="flex gap-2 items-center cursor-pointer">
+                    <input type="radio" name="namePrivacy" value="visible" checked={namePrivacy === 'visible'} onChange={() => { setNamePrivacy('visible'); setCandidateConsentConfirmed(false); }} />
+                    <span>Show my candidate name on approved public previews</span>
+                  </label>
                 </div>
 
                 <div className="border border-stone-200 rounded-xl p-4 space-y-3">
@@ -1123,7 +1146,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                     },
                     {
                       value: 'visible',
-                      label: 'Visible to logged-in members',
+                      label: 'Visible on public homepage previews and to members',
                     },
                   ].map((option) => (
                     <label key={option.value} className="flex gap-2 items-center cursor-pointer">
@@ -1132,7 +1155,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                         name="photoPrivacy"
                         value={option.value}
                         checked={photoPrivacy === option.value}
-                        onChange={() => setPhotoPrivacy(option.value as UserProfile['photoPrivacy'])}
+                        onChange={() => { setPhotoPrivacy(option.value as UserProfile['photoPrivacy']); setCandidateConsentConfirmed(false); }}
                       />
                       <span>{option.label}</span>
                     </label>
@@ -1149,7 +1172,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                   <span>
                     <strong>Candidate consent required.</strong>
                     <span className="block text-xs text-stone-700 mt-0.5">
-                      I confirm the candidate has personally agreed to this biodata submission and to the chosen photo-visibility setting. I have authority to submit it on their behalf.
+                      I confirm the candidate has personally agreed to this biodata submission and understands that any selected public name or photo may be visible to visitors on the homepage, as well as members. Name and photo choices are separate. I have authority to submit it on their behalf.
                     </span>
                   </span>
                 </label>

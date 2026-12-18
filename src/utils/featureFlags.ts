@@ -18,8 +18,14 @@ export const isFirebaseStorageEmulatorEnabled = (): boolean => {
   }
 };
 
-/** Profile photos use bounded Firestore documents and do not require Storage billing. */
-export const isPhotoUploadEnabled = (): boolean => true;
+/** Hosted deployments keep new photo and identity uploads disabled until a separately reviewed secure media backend is ready. Local emulator testing is allowed explicitly. */
+export const isFileUploadEnabled = (): boolean => isFirebaseStorageEmulatorEnabled();
+
+/** Backwards-compatible name used by the profile editor. */
+export const isPhotoUploadEnabled = (): boolean => isFileUploadEnabled();
+
+/** Messaging stays disabled until server-side storage, authorization, reporting and blocking are implemented. */
+export const isCloudMessagingEnabled = (): boolean => false;
 
 /**
  * Account deletion needs the trusted deleteOwnAccount callable. In no-billing

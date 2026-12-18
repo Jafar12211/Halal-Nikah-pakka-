@@ -131,6 +131,40 @@ test("A member can create a valid registration", async () => {
   );
 });
 
+test("A profile owner cannot change profile consent while leaving stale public listings", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      namePrivacy: "visible",
+      photoPrivacy: "visible",
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+    await setDoc(doc(context.firestore(), "publicProfiles/member1"), {
+      approvalStatus: "approved",
+      isVerified: true
+    });
+    await setDoc(doc(context.firestore(), "profilePreviews/member1"), {
+      gender: "groom",
+      ageBand: "25-29",
+      district: "Yanam (Puducherry)",
+      candidateName: "Test Member",
+      photoPath: "profilePhotos/member1/photo.webp",
+      approvalStatus: "approved",
+      isVerified: true,
+      updatedAt: new Date()
+    });
+  });
+
+  const ownerDb = testEnv.authenticatedContext("member1").firestore();
+  await assertFails(updateDoc(doc(ownerDb, "registrations/member1"), {
+    candidateName: "Changed Name",
+    approvalStatus: "pending",
+    isVerified: false
+  }));
+});
+
 test("A member cannot mark their government ID as verified", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(
@@ -198,6 +232,67 @@ test("An administrator can verify a government ID", async () => {
   );
 });
 
+test("An administrator can approve only when every submitted identity document is verified", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+  });
+
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+
+  await assertSucceeds(updateDoc(doc(adminDb, "registrations/member1"), {
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp(),
+    documents: [{
+      ...documentMetadata,
+      storagePath: "identityDocuments/member1/identity.pdf",
+      verified: true,
+      verifiedBy: "admin@example.com"
+    }]
+  }));
+});
+
+test("An administrator cannot approve while any submitted identity document is unverified", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+  });
+
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+
+  await assertFails(updateDoc(doc(adminDb, "registrations/member1"), {
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp(),
+    documents: [
+      {
+        ...documentMetadata,
+        id: "doc-1",
+        storagePath: "identityDocuments/member1/identity.pdf",
+        verified: true,
+        verifiedBy: "admin@example.com"
+      },
+      {
+        ...documentMetadata,
+        id: "doc-2",
+        storagePath: "identityDocuments/member1/second.pdf",
+        verified: false
+      }
+    ]
+  }));
+});
+
 test("An administrator cannot add unexpected identity-document fields", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(
@@ -227,6 +322,7 @@ test("An administrator cannot add unexpected identity-document fields", async ()
 const validPublicProfile = (uid) => ({
   userId: uid,
   candidateName: "Approved Test Member",
+  namePrivacy: "visible",
   gender: "groom",
   age: 25,
   height: "5'8",
@@ -262,6 +358,34 @@ test("Non-admin members cannot publish public profiles", async () => {
     doc(db, "publicProfiles/member1"),
     validPublicProfile("member1")
   ));
+});
+
+test("Hidden candidate names cannot be published as real names", async () => {
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  const hiddenNameProfile = {
+    ...validPublicProfile("member1"),
+    candidateName: "Approved Test Member",
+    namePrivacy: "hidden"
+  };
+  await assertFails(setDoc(doc(adminDb, "publicProfiles/member1"), hiddenNameProfile));
+});
+
+test("A candidate may keep their name hidden while separately allowing a visible photo", async () => {
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  const hiddenNameVisiblePhoto = {
+    ...validPublicProfile("member1"),
+    candidateName: "Verified member",
+    namePrivacy: "hidden",
+    photoPrivacy: "visible",
+    photos: ["profilePhotos/member1/photo.webp"]
+  };
+  await assertSucceeds(setDoc(doc(adminDb, "publicProfiles/member1"), hiddenNameVisiblePhoto));
 });
 
 test("Signed-out visitors cannot read approved public profiles", async () => {
@@ -503,17 +627,28 @@ test("Other members can read approved and visible profile photos", async () => {
   );
 });
 
-test("A member can create and read their own compressed Firestore profile photo", async () => {
+test("Hosted staging blocks new Firestore profile-photo writes", async () => {
   const db = testEnv.authenticatedContext("member1").firestore();
   const photo = doc(db, "profilePhotos/member1/items/photo.webp");
-  await assertSucceeds(setDoc(photo, {
+  await assertFails(setDoc(photo, {
     ownerUid: "member1",
     dataUrl: "data:image/webp;base64,AQID",
     contentType: "image/webp",
     byteSize: 3,
     createdAt: serverTimestamp()
   }));
-  await assertSucceeds(getDoc(photo));
+});
+
+test("Hosted staging blocks new private government-ID writes", async () => {
+  const db = testEnv.authenticatedContext("member1").firestore();
+  await assertFails(setDoc(doc(db, "identityDocuments/member1/items/id.webp"), {
+    ownerUid: "member1",
+    dataUrl: "data:image/webp;base64,AQID",
+    contentType: "image/webp",
+    byteSize: 3,
+    documentType: "aadhaar",
+    createdAt: serverTimestamp()
+  }));
 });
 
 test("Other members cannot read an unapproved Firestore profile photo", async () => {
@@ -530,13 +665,25 @@ test("Other members cannot read an unapproved Firestore profile photo", async ()
   await assertFails(getDoc(doc(otherDb, "profilePhotos/member1/items/photo.webp")));
 });
 
-test("Other members can read only published photos on approved visible profiles", async () => {
+test("Only photo paths explicitly published in approved previews are publicly readable", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), "publicProfiles/member1"), {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
       approvalStatus: "approved",
       isVerified: true,
       photoPrivacy: "visible",
+      namePrivacy: "hidden",
+      district: "Yanam (Puducherry)",
       photos: ["profilePhotos/member1/photo.webp"]
+    });
+    await setDoc(doc(context.firestore(), "profilePreviews/member1"), {
+      gender: "groom",
+      ageBand: "25-29",
+      district: "Yanam (Puducherry)",
+      photoPath: "profilePhotos/member1/photo.webp",
+      approvalStatus: "approved",
+      isVerified: true,
+      updatedAt: new Date()
     });
     await setDoc(doc(context.firestore(), "profilePhotos/member1/items/photo.webp"), {
       ownerUid: "member1",
@@ -553,9 +700,121 @@ test("Other members can read only published photos on approved visible profiles"
       createdAt: new Date()
     });
   });
-  const otherDb = testEnv.authenticatedContext("member2").firestore();
-  await assertSucceeds(getDoc(doc(otherDb, "profilePhotos/member1/items/photo.webp")));
-  await assertFails(getDoc(doc(otherDb, "profilePhotos/member1/items/unpublished.webp")));
+  const publicDb = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(publicDb, "profilePhotos/member1/items/photo.webp")));
+  await assertFails(getDoc(doc(publicDb, "profilePhotos/member1/items/unpublished.webp")));
+});
+
+test("Public preview publishing enforces independent name and photo consent", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      namePrivacy: "visible",
+      photoPrivacy: "visible",
+      district: "Yanam (Puducherry)",
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+  });
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  await assertSucceeds(setDoc(doc(adminDb, "profilePreviews/member1"), {
+    gender: "groom",
+    ageBand: "25-29",
+    district: "Yanam (Puducherry)",
+    candidateName: "Test Member",
+    photoPath: "profilePhotos/member1/photo.webp",
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp()
+  }));
+  const publicDb = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(publicDb, "profilePreviews/member1")));
+});
+
+test("A candidate can publish a photo while keeping their name hidden", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      namePrivacy: "hidden",
+      photoPrivacy: "visible",
+      district: "Yanam (Puducherry)",
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+  });
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  await assertSucceeds(setDoc(doc(adminDb, "profilePreviews/member1"), {
+    gender: "groom",
+    ageBand: "25-29",
+    district: "Yanam (Puducherry)",
+    photoPath: "profilePhotos/member1/photo.webp",
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("A candidate can publish their name while keeping their photo hidden", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      namePrivacy: "visible",
+      photoPrivacy: "avatar_only",
+      district: "Yanam (Puducherry)",
+      photos: []
+    });
+  });
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  await assertSucceeds(setDoc(doc(adminDb, "profilePreviews/member1"), {
+    gender: "groom",
+    ageBand: "25-29",
+    district: "Yanam (Puducherry)",
+    candidateName: "Test Member",
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("Public preview cannot publish a name when name consent is hidden", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      namePrivacy: "hidden",
+      photoPrivacy: "visible",
+      district: "Yanam (Puducherry)",
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+  });
+  const adminDb = testEnv.authenticatedContext("admin1", {
+    admin: true,
+    email: "admin@example.com"
+  }).firestore();
+  await assertFails(setDoc(doc(adminDb, "profilePreviews/member1"), {
+    gender: "groom",
+    ageBand: "25-29",
+    district: "Yanam (Puducherry)",
+    candidateName: "Test Member",
+    photoPath: "profilePhotos/member1/photo.webp",
+    approvalStatus: "approved",
+    isVerified: true,
+    updatedAt: serverTimestamp()
+  }));
 });
 
 test("A member cannot create a Firestore profile photo for another account", async () => {
