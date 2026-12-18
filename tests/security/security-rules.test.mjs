@@ -288,6 +288,7 @@ test("An administrator cannot add unexpected identity-document fields", async ()
 const validPublicProfile = (uid) => ({
   userId: uid,
   candidateName: "Approved Test Member",
+  namePrivacy: "visible",
   gender: "groom",
   age: 25,
   height: "5'8",
