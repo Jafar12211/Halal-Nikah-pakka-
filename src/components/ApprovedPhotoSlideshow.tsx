@@ -47,7 +47,7 @@ const ApprovedPhoto: React.FC<{ photoPath: string; language: LanguageCode }> = (
       </div>
     </div>
   );
-  return <img src={photoUrl} alt={language === 'te' ? 'అనుమతితో పంచుకున్న అభ్యర్థి ఫోటో' : 'Candidate photo shared with consent'} className="h-full min-h-[260px] w-full select-none object-cover" draggable={false} />;
+  return <img src={photoUrl} alt={language === 'te' ? 'అనుమతితో పంచుకున్న అభ్యర్థి ఫోటో' : 'Candidate photo shared with consent'} className="h-full min-h-[260px] w-full select-none object-contain" draggable={false} />;
 };
 
 export const ApprovedPhotoSlideshow: React.FC<ApprovedPhotoSlideshowProps> = ({ previews, language, onOpenRegister }) => {
