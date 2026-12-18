@@ -164,7 +164,7 @@ export interface Conversation {
 
 export interface AuditLog {
   id: string;
-  action: 'PROFILE_APPROVED' | 'PROFILE_REJECTED' | 'PROFILE_SUSPENDED' | 'DOCUMENT_VERIFIED' | 'USER_LOGIN' | 'INTEREST_EXPRESSED';
+  action: 'PROFILE_APPROVED' | 'PROFILE_REJECTED' | 'PROFILE_SUSPENDED' | 'DOCUMENT_VERIFIED' | 'USER_LOGIN' | 'INTEREST_EXPRESSED' | 'PUBLIC_SLIDESHOW_NAMES_REFRESHED';
   performedBy: string;
   targetId: string;
   details: string;
