@@ -131,6 +131,40 @@ test("A member can create a valid registration", async () => {
   );
 });
 
+test("A profile owner cannot change profile consent while leaving stale public listings", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "registrations/member1"), {
+      ...validRegistration("member1"),
+      approvalStatus: "approved",
+      isVerified: true,
+      namePrivacy: "visible",
+      photoPrivacy: "visible",
+      photos: ["profilePhotos/member1/photo.webp"]
+    });
+    await setDoc(doc(context.firestore(), "publicProfiles/member1"), {
+      approvalStatus: "approved",
+      isVerified: true
+    });
+    await setDoc(doc(context.firestore(), "profilePreviews/member1"), {
+      gender: "groom",
+      ageBand: "25-29",
+      district: "Yanam (Puducherry)",
+      candidateName: "Test Member",
+      photoPath: "profilePhotos/member1/photo.webp",
+      approvalStatus: "approved",
+      isVerified: true,
+      updatedAt: new Date()
+    });
+  });
+
+  const ownerDb = testEnv.authenticatedContext("member1").firestore();
+  await assertFails(updateDoc(doc(ownerDb, "registrations/member1"), {
+    candidateName: "Changed Name",
+    approvalStatus: "pending",
+    isVerified: false
+  }));
+});
+
 test("A member cannot mark their government ID as verified", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(
