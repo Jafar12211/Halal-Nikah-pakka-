@@ -503,17 +503,28 @@ test("Other members can read approved and visible profile photos", async () => {
   );
 });
 
-test("A member can create and read their own compressed Firestore profile photo", async () => {
+test("Hosted staging blocks new Firestore profile-photo writes", async () => {
   const db = testEnv.authenticatedContext("member1").firestore();
   const photo = doc(db, "profilePhotos/member1/items/photo.webp");
-  await assertSucceeds(setDoc(photo, {
+  await assertFails(setDoc(photo, {
     ownerUid: "member1",
     dataUrl: "data:image/webp;base64,AQID",
     contentType: "image/webp",
     byteSize: 3,
     createdAt: serverTimestamp()
   }));
-  await assertSucceeds(getDoc(photo));
+});
+
+test("Hosted staging blocks new private government-ID writes", async () => {
+  const db = testEnv.authenticatedContext("member1").firestore();
+  await assertFails(setDoc(doc(db, "identityDocuments/member1/items/id.webp"), {
+    ownerUid: "member1",
+    dataUrl: "data:image/webp;base64,AQID",
+    contentType: "image/webp",
+    byteSize: 3,
+    documentType: "aadhaar",
+    createdAt: serverTimestamp()
+  }));
 });
 
 test("Other members cannot read an unapproved Firestore profile photo", async () => {
