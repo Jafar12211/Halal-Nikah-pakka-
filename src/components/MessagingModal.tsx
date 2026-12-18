@@ -41,7 +41,7 @@ export const MessagingModal: React.FC<MessagingModalProps> = ({
   const [blockReportToast, setBlockReportToast] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen && currentUser) {
+    if (isOpen && currentUser && isCloudMessagingEnabled()) {
       const convs = storageService.getConversations(currentUser.id);
       setConversations(convs);
       if (targetConversationId && convs.some((c) => c.id === targetConversationId)) {
@@ -53,7 +53,7 @@ export const MessagingModal: React.FC<MessagingModalProps> = ({
   }, [isOpen, currentUser, targetConversationId]);
 
   useEffect(() => {
-    if (activeConvId) {
+    if (activeConvId && isCloudMessagingEnabled()) {
       const msgs = storageService.getMessages(activeConvId);
       setMessages(msgs);
     }
