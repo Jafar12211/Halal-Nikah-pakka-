@@ -1146,7 +1146,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                     },
                     {
                       value: 'visible',
-                      label: 'Visible to logged-in members',
+                      label: 'Visible on public homepage previews and to members',
                     },
                   ].map((option) => (
                     <label key={option.value} className="flex gap-2 items-center cursor-pointer">
@@ -1172,7 +1172,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                   <span>
                     <strong>Candidate consent required.</strong>
                     <span className="block text-xs text-stone-700 mt-0.5">
-                      I confirm the candidate has personally agreed to this biodata submission and to the separately selected name- and photo-visibility settings. I have authority to submit it on their behalf.
+                      I confirm the candidate has personally agreed to this biodata submission and understands that any selected public name or photo may be visible to visitors on the homepage, as well as members. Name and photo choices are separate. I have authority to submit it on their behalf.
                     </span>
                   </span>
                 </label>
