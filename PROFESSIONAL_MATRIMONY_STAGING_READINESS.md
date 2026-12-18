@@ -24,9 +24,10 @@ This checklist is the acceptance baseline for staging. It is not a statement tha
 - [x] Hosted staging blocks new profile-photo Firestore writes.
 - [x] Hosted staging blocks new identity-document Firestore writes.
 - [x] Client upload functions fail closed unless the local Firebase Emulator is explicitly enabled.
+- [x] A separate `firebase.emulator.json` and `firestore.emulator.rules` keep bounded media-write permissions local; the normal staging/deployment config continues to use the deny-write hosted rules.
 - [x] Local-only browser messaging is disabled until server-side authorization, reporting, and blocking exist.
 - [ ] Existing customer photo and identity records remain readable only under the approved owner/admin/consented-public rules.
-- [ ] Admin approval requires an adult profile, candidate photo, and every submitted identity document to be marked verified by an authorized admin after preview.
+- [x] Admin approval UI requires an adult profile, candidate photo, and every submitted identity document to be marked verified by an authorized admin after preview. Emulator/rules tests must still prove the server-side rule matches this UI guard.
 - [ ] Name and photo consent are independently enforced in Firestore rules and public-preview publishing.
 - [ ] Firestore and Storage emulator tests pass, including negative tests for unauthorized reads/writes.
 - [ ] Registration, sign-in, profile edit, admin approval/rejection, consent changes, shortlist, interest requests, and public slideshow are manually tested end-to-end.
@@ -40,6 +41,14 @@ This checklist is the acceptance baseline for staging. It is not a statement tha
 - Server-side member messaging, blocking, and abuse-report workflows.
 - Live payment collection, QR checkout, refunds, and automatic membership activation.
 - Production data migrations, production rules changes, production deployment, and PR merges into `main`.
+
+## Local-only upload test setup
+
+Use the emulator config, not the standard staging config, for local media-upload tests:
+
+1. Start emulators with `npx firebase-tools emulators:start --config firebase.emulator.json --project nikah-pakka-staging`.
+2. Start the app with `VITE_USE_FIREBASE_EMULATORS=true npm run dev`.
+3. Never deploy `firebase.emulator.json` or `firestore.emulator.rules`; hosted workflows continue to deploy only `firebase.json` and `firestore.rules`.
 
 ## Release decision
 
