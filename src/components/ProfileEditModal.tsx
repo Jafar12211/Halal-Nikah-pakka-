@@ -1060,7 +1060,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                         <img
                           src={photo.startsWith('http') ? photo : photoPreviews[photo] || ''}
                           alt={`Profile photo ${index + 1}`}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                         />
                         <button
                           type="button"
