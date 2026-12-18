@@ -101,6 +101,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const [guardianPhone, setGuardianPhone] = useState('');
   const [photoPrivacy, setPhotoPrivacy] =
     useState<UserProfile['photoPrivacy']>('blurred_until_request');
+  const [namePrivacy, setNamePrivacy] = useState<NonNullable<UserProfile['namePrivacy']>>('hidden');
   const [candidateConsentConfirmed, setCandidateConsentConfirmed] = useState(false);
 
   // Compressed profile photos are stored in private Firestore photo documents; only paths are persisted.
@@ -207,6 +208,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
         setGuardianPhone(data.guardianWaliContact?.phone || '');
 
         setPhotoPrivacy(data.photoPrivacy || 'blurred_until_request');
+        setNamePrivacy(data.namePrivacy === 'visible' ? 'visible' : 'hidden');
         setCandidateConsentConfirmed(data.candidateConsentConfirmed === true);
 
         setPhotos((data.photos || []).filter((photo) => typeof photo === 'string' && !photo.startsWith('data:')));
@@ -405,6 +407,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
 
       photos: safePhotos,
       photoPrivacy,
+      namePrivacy,
       avatarInitials: initials || 'NP',
       avatarBgColor: gender === 'bride' ? '#047857' : '#0284c7',
 
@@ -1110,6 +1113,19 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                 </div>
 
                 <div className="border border-stone-200 rounded-xl p-4 space-y-3">
+                  <strong className="text-stone-900">Name Display Preference</strong>
+                  <p className="text-stone-600">Choose separately whether your candidate name may appear on approved public match cards and the homepage slideshow. This setting does not change your photo preference.</p>
+                  <label className="flex gap-2 items-center cursor-pointer">
+                    <input type="radio" name="namePrivacy" value="hidden" checked={namePrivacy === 'hidden'} onChange={() => setNamePrivacy('hidden')} />
+                    <span>Keep my name private — show “Verified member” instead</span>
+                  </label>
+                  <label className="flex gap-2 items-center cursor-pointer">
+                    <input type="radio" name="namePrivacy" value="visible" checked={namePrivacy === 'visible'} onChange={() => setNamePrivacy('visible')} />
+                    <span>Show my candidate name on approved public previews</span>
+                  </label>
+                </div>
+
+                <div className="border border-stone-200 rounded-xl p-4 space-y-3">
                   <strong className="text-stone-900">Photo Display Preference</strong>
 
                   {[
@@ -1149,7 +1165,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                   <span>
                     <strong>Candidate consent required.</strong>
                     <span className="block text-xs text-stone-700 mt-0.5">
-                      I confirm the candidate has personally agreed to this biodata submission and to the chosen photo-visibility setting. I have authority to submit it on their behalf.
+                      I confirm the candidate has personally agreed to this biodata submission and to the separately selected name- and photo-visibility settings. I have authority to submit it on their behalf.
                     </span>
                   </span>
                 </label>
