@@ -464,7 +464,7 @@ export async function updateProfileApprovalStatusFirestore(
     previewBatch.set(profilePreviewRef, removeUndefined({
       gender: data.gender,
       ageBand,
-      district: typeof data.district === 'string' ? data.district : '',
+      district: typeof data.district === 'string' ? data.district.slice(0, 80) : '',
       maritalStatus: data.maritalStatus,
       ...(previewPhotoPath ? { photoPath: previewPhotoPath } : {}),
       ...(previewName ? { candidateName: previewName } : {}),
