@@ -192,7 +192,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         profileToUpdate.photos.some((photo) => typeof photo === 'string' && photo.startsWith(`profilePhotos/${profileToUpdate.userId}/`));
       const hasValidDocument =
         Array.isArray(profileToUpdate.documents) &&
-        profileToUpdate.documents.some((document) =>
+        profileToUpdate.documents.length > 0 &&
+        profileToUpdate.documents.every((document) =>
           VALID_GOVT_DOC_TYPES.includes(document.type) &&
           typeof document.storagePath === 'string' &&
           document.storagePath.startsWith(`identityDocuments/${profileToUpdate.userId}/`) &&
