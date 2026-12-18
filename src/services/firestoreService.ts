@@ -439,7 +439,8 @@ export async function updateProfileApprovalStatusFirestore(
       data.photos.some((photo: unknown) => typeof photo === 'string' && photo.startsWith(`profilePhotos/${userId}/`));
     const hasVerifiedGovernmentId =
       Array.isArray(data.documents) &&
-      data.documents.some((document: any) =>
+      data.documents.length > 0 &&
+      data.documents.every((document: any) =>
         VALID_GOVT_DOC_TYPES.includes(document?.type) &&
         typeof document?.storagePath === 'string' &&
         document.storagePath.startsWith(`identityDocuments/${userId}/`) &&
@@ -501,7 +502,8 @@ export async function updateProfileApprovalStatusFirestore(
     // Private guardian and identity-document information is excluded.
     const publicProfile = removeUndefined({
       userId,
-      candidateName: data.candidateName || '',
+      candidateName: data.namePrivacy === 'visible' ? (data.candidateName || '') : 'Verified member',
+      namePrivacy: data.namePrivacy === 'visible' ? 'visible' : 'hidden',
       gender: data.gender || '',
       age: data.age || 0,
       height: data.height || '',
