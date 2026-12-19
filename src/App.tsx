@@ -816,6 +816,7 @@ export default function App() {
           <InterestsScreen
             language={language}
             allProfiles={profiles}
+            myProfile={myProfile}
             userInterests={userInterests}
             incomingRequests={interestRequests.incoming}
             outgoingRequests={interestRequests.outgoing}
