@@ -39,7 +39,7 @@ export const InterestsScreen: React.FC<InterestsScreenProps> = ({
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-4 pb-24">
-      <RecommendedMatchesSection viewer={myProfile} profiles={allProfiles} language={language} onSelectProfile={onSelectProfile} />
+      <RecommendedMatchesSection viewer={myProfile} profiles={allProfiles} language={language}  />
 
       {/* Header */}
       <div className="bg-gradient-to-r from-emerald-900 to-emerald-950 text-white p-5 rounded-2xl shadow-sm mb-5 border border-emerald-800">
