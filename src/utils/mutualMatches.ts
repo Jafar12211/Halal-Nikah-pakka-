@@ -23,5 +23,5 @@ export function calculateMutualMatch(viewer:UserProfile,candidate:UserProfile):M
 }
 export function getMutualMatches(viewer:UserProfile|null|undefined,profiles:UserProfile[]):MutualMatch[]{
  if(!viewer||viewer.approvalStatus!=='approved'||viewer.isVerified!==true)return [];
- return profiles.map(p=>calculateMutualMatch(viewer,p)).filter((m):m is MutualMatch=>m!==null).sort((a,b)=>b.score-a.score||a.profile.candidateName.localeCompare(b.profile.candidateName)).slice(0,20);
+ return profiles.map(p=>calculateMutualMatch(viewer,p)).filter((m):m is MutualMatch=>m!==null).sort((a,b)=>b.score-a.score||a.profile.candidateName.localeCompare(b.profile.candidateName)).slice(0,3);
 }
