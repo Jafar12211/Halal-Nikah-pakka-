@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">Nikah Pakka</title>
+  <desc id="desc">Gold crescent and heart on an emerald background</desc>
   <defs>
     <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#064e3b"/>
@@ -9,7 +11,7 @@
       <stop offset="100%" stop-color="#eab308"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="128" fill="url(#emeraldGrad)"/>
+  <rect width="512" height="512" fill="url(#emeraldGrad)"/>
   <!-- Gold outer circle ring -->
   <circle cx="256" cy="256" r="190" fill="none" stroke="url(#goldGrad)" stroke-width="8" opacity="0.4"/>
   <!-- Islamic Crescent -->
