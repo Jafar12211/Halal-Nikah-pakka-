@@ -142,12 +142,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       await updateProfile(auth.currentUser, {
         displayName: name.trim(),
       });
-      await sendEmailVerification(auth.currentUser);
+      await sendEmailVerification(auth.currentUser, {
+        // After the candidate verifies their email, return them to the staging
+        // site. They can sign in there and continue their private profile.
+        url: 'https://nikah-pakka-staging.web.app/?completeProfile=1',
+        handleCodeInApp: false,
+      });
       await signOut(auth);
 
       setMode('login');
       setPassword('');
-      setToast('Account created. A verification link has been sent to your email. Verify your email, then sign in.');
+      setToast('Account created. Open the verification email and tap Verify Email. You will return to Nikah Pakka staging; then sign in to complete your private biodata. You can save it and continue later.');
       setEmail(email.trim());
     } catch (err: any) {
       if (err?.code === 'auth/email-already-in-use') {
