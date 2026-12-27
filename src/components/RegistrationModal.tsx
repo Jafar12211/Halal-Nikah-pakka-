@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   UserCheck,
@@ -129,6 +129,11 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const stepContentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    stepContentRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [step]);
   const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
 
@@ -356,10 +361,10 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     'block text-xs font-semibold text-stone-700 mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="relative bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden my-6">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4">
+      <div className="relative bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden my-0 sm:my-6 max-h-[calc(100dvh-1.5rem)] flex flex-col">
 
-        <div className="bg-emerald-950 text-white px-6 py-4 flex items-center justify-between border-b border-emerald-900">
+        <div className="bg-emerald-950 text-white px-6 py-4 flex items-center justify-between border-b border-emerald-900 shrink-0">
           <div>
             <h2 className="text-lg font-serif font-bold flex items-center gap-2">
               Nikah Pakka Registration
@@ -411,7 +416,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
             </button>
           </div>
         ) : (
-          <div className="p-6 sm:p-8">
+          <div ref={stepContentRef} className="p-4 sm:p-8 min-h-0 overflow-y-auto overscroll-contain">
 
             <div className="grid grid-cols-4 gap-2 mb-8 pb-4 border-b border-stone-200 text-[11px] font-semibold text-center">
               {['Particulars', 'Deen & Career', 'Photo Privacy', 'Wali & Consent'].map(
